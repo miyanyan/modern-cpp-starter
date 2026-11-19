@@ -1,0 +1,35 @@
+[workspace]
+name = "miyan-cppkits"
+version = "0.1.0"
+channels = ["conda-forge", "https://conda.clice.io"]
+platforms = ["win-64"]
+
+[dependencies]
+python = "3.13.*"
+cmake = ">=3.31,<5"
+ninja = ">=1.12,<2"
+git = ">=2.47,<3"
+pre-commit = ">=4,<5"
+
+[feature.xclang.dependencies]
+xclang = "==23.1.5.2"
+
+[environments]
+default = { features = [], solve-group = "default" }
+xclang = { features = ["xclang"], solve-group = "default" }
+
+[tasks]
+setup = "python tools/dev.py setup"
+configure = "python tools/dev.py configure"
+build = "python tools/dev.py build"
+test = "python tools/dev.py test"
+check = "python tools/dev.py check"
+fmt = "python tools/dev.py fmt"
+lint = "python tools/dev.py lint"
+doctor = "python tools/dev.py doctor"
+package-template = "python tools/package_template.py"
+test-dll = { cmd = "python tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
+check-dll = { cmd = "python tools/dev.py check", env = { CPPKITS_LINKAGE = "dll" } }
+build-linux = { cmd = "python tools/dev.py build", env = { CPPKITS_PROFILE = "xclang-linux" } }
+test-linux = { cmd = "python tools/dev.py test", env = { CPPKITS_PROFILE = "xclang-linux" } }
+check-linux = { cmd = "python tools/dev.py check", env = { CPPKITS_PROFILE = "xclang-linux" } }

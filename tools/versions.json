@@ -1,0 +1,8 @@
+{
+  "vcpkg": "de36db04550a8625e3154b1a758c60035901f244",
+  "clice": {
+    "version": "1.0.0",
+    "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.x86_64-w64-mingw32.zip",
+    "sha256": "4c236c9aa107f52ecfe958a141690364bb225feb23c9b9d967cfa1911b47dedb"
+  }
+}
