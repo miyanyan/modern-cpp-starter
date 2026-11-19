@@ -140,7 +140,7 @@ def main():
     if action in ("fmt", "check", "lint"):
         configure()
         if action in ("fmt", "check"):
-            run(clice(), "format", "src", "tests", "--workspace", ROOT,
+            run(clice(), "format", "src", "--workspace", ROOT,
                 "--configuration", PROFILE, *([] if action == "fmt" else ["--check"]))
         if action in ("lint", "check"):
             run(clice(), "lint", "--workspace", ROOT, "--configuration", PROFILE)

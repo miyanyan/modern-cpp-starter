@@ -8,7 +8,7 @@ FILES = (
     ".pre-commit-config.yaml", "CMakeLists.txt", "CMakePresets.json",
     "README.md", "clice.toml", "pixi.toml", "pixi.lock", "vcpkg.json",
 )
-DIRECTORIES = ("src", "tests", "cmake", "tools", "docs", "examples")
+DIRECTORIES = ("src", "cmake", "tools")
 
 
 def main():
