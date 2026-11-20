@@ -48,19 +48,19 @@ xclang = { features = ["xclang"], solve-group = "default" }
 xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }
 
 [tasks]
-setup = "python tools/dev.py setup"
-configure = "python tools/dev.py configure"
-build = "python tools/dev.py build"
-test = "python tools/dev.py test"
-install-clice = "python tools/dev.py install-clice"
-clice = { cmd = "$CLICE", depends-on = ["install-clice"] }
+setup = "python .cppkits/tools/dev.py setup"
+configure = "python .cppkits/tools/dev.py configure"
+build = "python .cppkits/tools/dev.py build"
+test = "python .cppkits/tools/dev.py test"
+_cppkits-install-clice = "python .cppkits/tools/dev.py install-clice"
+clice = { cmd = "$CLICE", depends-on = ["_cppkits-install-clice"] }
 fmt = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
-format-check = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE --check", depends-on = ["configure"] }
+_cppkits-format-check = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE --check", depends-on = ["configure"] }
 lint = { cmd = "$CLICE lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
-check = { depends-on = ["format-check", "lint"] }
-doctor = "python tools/dev.py doctor"
-package-template = "python tools/package_template.py"
+check = { depends-on = ["_cppkits-format-check", "lint"] }
+doctor = "python .cppkits/tools/dev.py doctor"
+package-template = "python .cppkits/tools/package_template.py"
 [target.win-64.tasks]
-test-dll = { cmd = "python tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
-build-linux = { cmd = "python tools/dev.py build", env = { CPPKITS_PROFILE = "xclang-linux" } }
-test-linux = { cmd = "python tools/dev.py test", env = { CPPKITS_PROFILE = "xclang-linux" } }
+test-dll = { cmd = "python .cppkits/tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
+build-linux = { cmd = "python .cppkits/tools/dev.py build", env = { CPPKITS_PROFILE = "xclang-linux" } }
+test-linux = { cmd = "python .cppkits/tools/dev.py test", env = { CPPKITS_PROFILE = "xclang-linux" } }

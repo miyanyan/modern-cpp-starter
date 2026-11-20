@@ -1,81 +1,32 @@
 {
   "version": 6,
+  "include": [
+    ".cppkits/presets.json"
+  ],
   "configurePresets": [
     {
-      "name": "base",
-      "hidden": true,
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/.tools/vcpkg/scripts/buildsystems/vcpkg.cmake"
-      }
-    },
-    {
       "name": "native",
-      "inherits": "base",
-      "condition": {
-        "type": "notEquals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
+      "inherits": "cppkits-native"
     },
     {
       "name": "msvc",
-      "inherits": "base",
-      "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
-        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
-      },
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
+      "inherits": "cppkits-msvc"
     },
     {
       "name": "xclang",
-      "inherits": "base",
-      "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-windows-xclang",
-        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/triplets",
-        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/xclang-windows.cmake",
-        "XCLANG_TARGET": "x86_64-w64-mingw32",
-        "VCPKG_HOST_TRIPLET": "x64-windows-xclang"
-      },
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
+      "inherits": "cppkits-xclang"
     },
     {
       "name": "msvc-dll",
-      "inherits": "msvc",
-      "cacheVariables": {
-        "CPPKITS_REQUIRE_SHARED_FMT": "ON",
-        "VCPKG_TARGET_TRIPLET": "x64-windows",
-        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL"
-      }
+      "inherits": "cppkits-msvc-dll"
     },
     {
       "name": "xclang-dll",
-      "inherits": "xclang",
-      "cacheVariables": {
-        "CPPKITS_REQUIRE_SHARED_FMT": "ON",
-        "VCPKG_TARGET_TRIPLET": "x64-windows-xclang-dynamic"
-      }
+      "inherits": "cppkits-xclang-dll"
     },
     {
       "name": "xclang-linux",
-      "inherits": "xclang",
-      "cacheVariables": {
-        "CPPKITS_REQUIRE_SHARED_FMT": "ON",
-        "VCPKG_TARGET_TRIPLET": "x64-linux-xclang-dynamic",
-        "XCLANG_TARGET": "x86_64-unknown-linux-gnu",
-        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/xclang-linux.cmake"
-      }
+      "inherits": "cppkits-xclang-linux"
     }
   ]
 }

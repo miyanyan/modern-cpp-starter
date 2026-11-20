@@ -10,9 +10,9 @@ import sys
 import tarfile
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / ".tools"
-VERSIONS = json.loads((ROOT / "tools/versions.json").read_text())
+VERSIONS = json.loads((Path(__file__).with_name("versions.json")).read_text())
 ENV = os.environ.copy()
 WINDOWS = sys.platform == "win32"
 PROFILE = ENV.get("CPPKITS_PROFILE", "msvc" if WINDOWS else "native")
@@ -91,14 +91,12 @@ def install_clice():
 
 
 def compiler_env():
-    if PROFILE == "native":
-        if WINDOWS:
-            raise RuntimeError("Use the msvc profile on Windows")
+    if not WINDOWS:
+        if PROFILE.startswith(("msvc", "xclang")):
+            raise RuntimeError(f"Profile {PROFILE} currently requires a Windows host")
         if not shutil.which(ENV.get("CXX", "c++")):
             raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
         return
-    if not WINDOWS:
-        raise RuntimeError(f"Profile {PROFILE} currently requires a Windows host; use native")
     if PROFILE.startswith("xclang"):
         prefix = Path(ENV["CONDA_PREFIX"])
         candidates = list(prefix.glob("**/lib/cmake/xclang/toolchain.cmake"))

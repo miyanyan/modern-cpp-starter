@@ -2,13 +2,13 @@
 from pathlib import Path
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FILES = (
     ".clang-format", ".clang-tidy", ".gitattributes", ".gitignore",
     ".pre-commit-config.yaml", "CMakeLists.txt", "CMakePresets.json",
     "README.md", "clice.toml", "pixi.toml", "pixi.lock", "vcpkg.json",
 )
-DIRECTORIES = ("src", "cmake", "tools")
+DIRECTORIES = ("src", "include", "tests", "cmake", ".cppkits")
 
 
 def main():

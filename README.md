@@ -52,11 +52,39 @@ clice 发行包按平台/架构选择，校验 SHA256；Unix 使用 tar.gz，Win
 
 ## 修改为自己的项目
 
+根目录配置归项目所有，模板实现集中放在 `.cppkits/`：
+
+```text
+.cppkits/
+  presets.json           隐藏的 cppkits-* 基础 presets
+  cmake/                 工具链、triplet 和运行时部署函数
+  tools/                 安装、环境准备、打包脚本和工具版本
+CMakeLists.txt           项目目标、依赖和测试
+CMakePresets.json        include 基础配置，定义项目公开 presets
+CMakeUserPresets.json    个人配置（Git 忽略，不打包）
+pixi.toml                项目环境和公共任务，可自由扩展
+vcpkg.json              项目 C++ 依赖
+clice.toml              项目检查配置
+```
+
+根目录 `CMakePresets.json` 通过 `include` 引用 `.cppkits/presets.json`，
+可以在公开 preset 中增加 cacheVariables 或创建新 preset 继承现有配置。
+个人机器路径放在 `CMakeUserPresets.json`；该文件自动继承项目 presets 的可见范围。
+同名 preset 不能重复定义，扩展时请使用新名字。
+
+pixi 没有通用 manifest include，所以 `pixi.toml` 留在根目录由项目维护。
+内部辅助任务以 `_cppkits-` 开头；用户可增加 docs、bench 等任务，或修改公共任务的依赖。
+升级模板时更新 `.cppkits/` 并审阅所需的根配置迁移，不自动覆盖用户文件。
+
+现有任务通过 CPPKITS_PROFILE 选择 preset，并使用 `build/<preset>` 作为构建目录。
+新增配置时同步设置 pixi feature/environment 的 CPPKITS_PROFILE 和 clice 的编译数据库规则；
+若使用不同的构建目录布局，可直接在 pixi 公共任务中调用自己的 CMake 命令。
+
 - 修改 pixi.toml、vcpkg.json 的 name 和 CMakeLists.txt 的 project 名称。
 - 替换 src/main.cpp，并调整 CMake 的 hello 目标和基础测试。
 - C++ 依赖添加到 vcpkg.json，再在 CMake 中使用 find_package/target_link_libraries。
 - Python 依赖使用 `pixi add --pypi 包名`。修改环境后更新并提交 pixi.lock。
-- tools/versions.json 固定 vcpkg 和 clice 版本；升级 vcpkg 时同步更新 builtin-baseline。
+- .cppkits/tools/versions.json 固定 vcpkg 和 clice 版本；升级 vcpkg 时同步更新 builtin-baseline。
 
 ## Windows 可选编译配置
 
@@ -84,7 +112,7 @@ pixi run --locked -e xclang test-linux
 xclang 按需安装；MinGW 依赖不能混用 MSVC C++ 二进制库，第三方 DLL 兼容性需单独验证。
 Windows → Linux 交叉编译首次构建会从 xclang 随附源码构建共享 libc++、libc++abi、libunwind，
 部署时需携带程序目录中的运行时与 fmt .so。test-linux 在已有 WSL Ubuntu 中检查
-hello 输出，可通过 CPPKITS_WSL_DISTRO 指定发行版；改名或修改输出时需调整 tools/dev.py。
+hello 输出，可通过 CPPKITS_WSL_DISTRO 指定发行版；改名或修改输出时需调整 .cppkits/tools/dev.py。
 
 这些任务和 xclang 环境目前仅在 Windows 下提供。Linux/macOS 原生开发直接使用默认环境，
 采用本机 C++ 编译器，不需要 WSL 或上述交叉编译运行时；可通过 CC/CXX 选择编译器。
