@@ -2,7 +2,7 @@
 name = "miyan-cppkits"
 version = "0.1.0"
 channels = ["conda-forge", "https://conda.clice.io"]
-platforms = ["win-64"]
+platforms = ["win-64", "linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
 
 [dependencies]
 python = "3.13.*"
@@ -11,25 +11,56 @@ ninja = ">=1.12,<2"
 git = ">=2.47,<3"
 pre-commit = ">=4,<5"
 
+[activation.env]
+CPPKITS_PROFILE = "native"
+
+[target.win-64.activation.env]
+CPPKITS_PROFILE = "msvc"
+CLICE = ".tools/clice/win-64/clice/bin/clice.exe"
+
+[target.linux-64.activation.env]
+CLICE = ".tools/clice/linux-64/clice/bin/clice"
+
+[target.linux-aarch64.activation.env]
+CLICE = ".tools/clice/linux-aarch64/clice/bin/clice"
+
+[target.osx-64.activation.env]
+CLICE = ".tools/clice/osx-64/clice/bin/clice"
+
+[target.osx-arm64.activation.env]
+CLICE = ".tools/clice/osx-arm64/clice/bin/clice"
+
+[feature.xclang]
+platforms = ["win-64"]
+
+[feature.xclang.activation.env]
+CPPKITS_PROFILE = "xclang"
+
 [feature.xclang.dependencies]
 xclang = "==23.1.5.2"
+
+[feature.xclang-linux.activation.env]
+CPPKITS_PROFILE = "xclang-linux"
 
 [environments]
 default = { features = [], solve-group = "default" }
 xclang = { features = ["xclang"], solve-group = "default" }
+xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }
 
 [tasks]
 setup = "python tools/dev.py setup"
 configure = "python tools/dev.py configure"
 build = "python tools/dev.py build"
 test = "python tools/dev.py test"
-check = "python tools/dev.py check"
-fmt = "python tools/dev.py fmt"
-lint = "python tools/dev.py lint"
+install-clice = "python tools/dev.py install-clice"
+clice = { cmd = "$CLICE", depends-on = ["install-clice"] }
+fmt = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
+format-check = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE --check", depends-on = ["configure"] }
+lint = { cmd = "$CLICE lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
+check = { depends-on = ["format-check", "lint"] }
 doctor = "python tools/dev.py doctor"
 package-template = "python tools/package_template.py"
+[target.win-64.tasks]
 test-dll = { cmd = "python tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
-check-dll = { cmd = "python tools/dev.py check", env = { CPPKITS_LINKAGE = "dll" } }
 build-linux = { cmd = "python tools/dev.py build", env = { CPPKITS_PROFILE = "xclang-linux" } }
 test-linux = { cmd = "python tools/dev.py test", env = { CPPKITS_PROFILE = "xclang-linux" } }
-check-linux = { cmd = "python tools/dev.py check", env = { CPPKITS_PROFILE = "xclang-linux" } }

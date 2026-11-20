@@ -4,5 +4,5 @@ repos:
       - id: cpp-format
         name: C++ format (clice)
         language: system
-        entry: pixi run python tools/dev.py format-files
+        entry: pixi run clice format --workspace . --configuration format
         files: '\.(cpp|hpp|h|cc|cxx)$'

@@ -1,21 +1,23 @@
-"""Small Windows-first template adapter; dependencies remain owned by pixi/vcpkg."""
+"""Install project tools and configure the host compiler environment."""
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / ".tools"
 VERSIONS = json.loads((ROOT / "tools/versions.json").read_text())
 ENV = os.environ.copy()
-PROFILE = "xclang" if ENV.get("PIXI_ENVIRONMENT_NAME") == "xclang" else "msvc"
-if ENV.get("CPPKITS_LINKAGE") == "dll":
+WINDOWS = sys.platform == "win32"
+PROFILE = ENV.get("CPPKITS_PROFILE", "msvc" if WINDOWS else "native")
+if ENV.get("CPPKITS_LINKAGE") == "dll" and not PROFILE.endswith("-dll"):
     PROFILE += "-dll"
-PROFILE = ENV.get("CPPKITS_PROFILE", PROFILE)
 
 
 def run(*args, capture=False):
@@ -39,49 +41,69 @@ def prepare():
         run("git", "-C", repo, "fetch", "--depth=1", "origin", VERSIONS["vcpkg"])
         run("git", "-C", repo, "checkout", "--detach", VERSIONS["vcpkg"])
     tool_stamp = TOOLS / "vcpkg-version.txt"
-    if (not (repo / "vcpkg.exe").exists() or not tool_stamp.exists()
+    if (not (repo / ("vcpkg.exe" if WINDOWS else "vcpkg")).exists() or not tool_stamp.exists()
             or tool_stamp.read_text() != VERSIONS["vcpkg"]):
-        run("cmd.exe", "/d", "/c", str(repo / "bootstrap-vcpkg.bat"),
-            "-disableMetrics")
+        if WINDOWS:
+            run("cmd.exe", "/d", "/c", str(repo / "bootstrap-vcpkg.bat"), "-disableMetrics")
+        else:
+            run("sh", repo / "bootstrap-vcpkg.sh", "-disableMetrics")
         tool_stamp.write_text(VERSIONS["vcpkg"])
     install_clice()
 
 
 def install_clice():
     TOOLS.mkdir(exist_ok=True)
-    dest = TOOLS / "clice"
-    spec = VERSIONS["clice"]
+    system = {"win32": "win", "linux": "linux", "darwin": "osx"}.get(sys.platform)
+    arch = platform.machine().lower()
+    arch = "64" if arch in ("amd64", "x86_64") else "arm64" if arch in ("arm64", "aarch64") else arch
+    if system == "linux" and arch == "arm64":
+        arch = "aarch64"
+    host = f"{system}-{arch}"
+    spec = VERSIONS["clice"]["platforms"].get(host)
+    if spec is None:
+        raise RuntimeError(f"Unsupported clice platform: {host}")
+    dest = TOOLS / "clice" / host
+    executable = dest / "clice/bin" / ("clice.exe" if WINDOWS else "clice")
     stamp = dest / "archive-sha256.txt"
     if (stamp.exists() and stamp.read_text() == spec["sha256"]
-            and list(dest.glob("**/clice.exe"))):
+            and executable.exists()):
         return
-    archive = TOOLS / "clice.zip"
+    archive = TOOLS / ("clice.zip" if WINDOWS else spec["url"].rsplit("/", 1)[1])
     if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != spec["sha256"]:
         prefix = ENV.get("CPPKITS_GITHUB_PREFIX", "")
-        run("curl.exe", "-fL", "--retry", "2", "--connect-timeout", "15",
+        run("curl.exe" if WINDOWS else "curl", "-fL", "--retry", "2", "--connect-timeout", "15",
             "--max-time", "180", prefix + spec["url"], "-o", archive)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != spec["sha256"]:
         raise RuntimeError("clice SHA256 mismatch")
-    with zipfile.ZipFile(archive) as z:
-        for member in z.namelist():
-            if not (dest / member).resolve().is_relative_to(dest.resolve()):
-                raise RuntimeError("Unsafe archive path")
-        z.extractall(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    if WINDOWS:
+        with zipfile.ZipFile(archive) as z:
+            for member in z.namelist():
+                if not (dest / member).resolve().is_relative_to(dest.resolve()):
+                    raise RuntimeError("Unsafe archive path")
+            z.extractall(dest)
+    else:
+        with tarfile.open(archive) as archive_file:
+            archive_file.extractall(dest, filter="data")
+    if not executable.is_file():
+        raise RuntimeError(f"clice executable missing from archive: {executable}")
     stamp.write_text(spec["sha256"])
 
 
-def clice():
-    return next((TOOLS / "clice").glob("**/clice.exe"))
-
-
 def compiler_env():
+    if PROFILE == "native":
+        if WINDOWS:
+            raise RuntimeError("Use the msvc profile on Windows")
+        if not shutil.which(ENV.get("CXX", "c++")):
+            raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
+        return
+    if not WINDOWS:
+        raise RuntimeError(f"Profile {PROFILE} currently requires a Windows host; use native")
     if PROFILE.startswith("xclang"):
-        if ENV.get("PIXI_ENVIRONMENT_NAME") != "xclang":
-            raise RuntimeError("Select the xclang environment with pixi run -e xclang")
         prefix = Path(ENV["CONDA_PREFIX"])
         candidates = list(prefix.glob("**/lib/cmake/xclang/toolchain.cmake"))
         if not candidates:
-            raise RuntimeError("xclang CMake toolchain not found")
+            raise RuntimeError("xclang CMake toolchain not found; select an xclang environment")
         ENV["CPPKITS_XCLANG_TOOLCHAIN"] = str(candidates[0])
         if PROFILE == "xclang-linux":
             from linux_runtime import ensure_runtime
@@ -131,19 +153,8 @@ def main():
         print(f"profile: {PROFILE}")
         compiler_env()
         return
-    if action == "format-files":
-        if not sys.argv[2:]:
-            return
+    if action == "install-clice":
         install_clice()
-        run(clice(), "format", *sys.argv[2:], "--workspace", ROOT)
-        return
-    if action in ("fmt", "check", "lint"):
-        configure()
-        if action in ("fmt", "check"):
-            run(clice(), "format", "src", "--workspace", ROOT,
-                "--configuration", PROFILE, *([] if action == "fmt" else ["--check"]))
-        if action in ("lint", "check"):
-            run(clice(), "lint", "--workspace", ROOT, "--configuration", PROFILE)
         return
     if action in ("setup", "configure"):
         configure()

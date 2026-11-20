@@ -1,4 +1,4 @@
-default_configuration = "msvc"
+default_configuration = "format"
 
 [[rules]]
 patterns = [".tools/**", ".pixi/**", "build/**"]
@@ -25,3 +25,10 @@ compile_commands = ["build/xclang-dll"]
 [[rules]]
 configuration = "xclang-linux"
 compile_commands = ["build/xclang-linux"]
+
+[[rules]]
+configuration = "native"
+compile_commands = ["build/native"]
+
+[[rules]]
+configuration = "format"

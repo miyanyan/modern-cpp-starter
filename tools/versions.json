@@ -2,7 +2,27 @@
   "vcpkg": "de36db04550a8625e3154b1a758c60035901f244",
   "clice": {
     "version": "1.0.0",
-    "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.x86_64-w64-mingw32.zip",
-    "sha256": "4c236c9aa107f52ecfe958a141690364bb225feb23c9b9d967cfa1911b47dedb"
+    "platforms": {
+      "win-64": {
+        "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.x86_64-w64-mingw32.zip",
+        "sha256": "4c236c9aa107f52ecfe958a141690364bb225feb23c9b9d967cfa1911b47dedb"
+      },
+      "linux-64": {
+        "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "9dd181aac9c81cae76b255e953da21c9e603fc5b406447eb26c95eaf67ed969a"
+      },
+      "linux-aarch64": {
+        "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "b7eb6ce65afb9cdc5229dadf1b1a561485dcdb292a06d68857cd6097716f08ba"
+      },
+      "osx-64": {
+        "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.x86_64-apple-darwin.tar.gz",
+        "sha256": "28a941dad640cf24b6d7d76477ee178353e67a8490ec7b87bfe5b612e999ece2"
+      },
+      "osx-arm64": {
+        "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.aarch64-apple-darwin.tar.gz",
+        "sha256": "941acd6ec4c746444a54006452209cd0ef98f5a34eee5089520016c40a41f82c"
+      }
+    }
   }
 }
