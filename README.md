@@ -38,8 +38,8 @@ The first build installs the tools and builds the example with fmt. It prints
 | `pixi run lint` | Generate the compilation database and run clang-tidy checks with clice |
 | `pixi run check` | Check formatting and run static analysis |
 
-On pushes and pull requests, GitHub Actions runs the formatting hook on Ubuntu
-and shows the suggested diff on failure.
+On pushes and pull requests, GitHub Actions runs the configured pre-commit hooks
+on all tracked files on Ubuntu and shows the diff if a hook changes files.
 Lint, builds, and tests run on Windows, Ubuntu, and macOS. See the [workflows](.github/workflows).
 
 ## Make it your own

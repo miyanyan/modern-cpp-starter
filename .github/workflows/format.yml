@@ -1,16 +1,16 @@
-name: Format
+name: Pre-commit
 on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
 
 jobs:
-  format:
-    name: clice format
+  pre-commit:
+    name: Run pre-commit hooks
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           run-install: false
-      - run: pixi run --locked pre-commit run cpp-format --all-files --show-diff-on-failure
+      - run: pixi run --locked pre-commit run --all-files --show-diff-on-failure
