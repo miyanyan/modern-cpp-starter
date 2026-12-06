@@ -133,9 +133,6 @@ def main():
                 run("pre-commit", "install")
             else:
                 print("No Git repository: hooks skipped. Run setup again after git init.")
-    elif action == "start":
-        configure()
-        run("cmake", "--build", ROOT / "build" / PROFILE, "--target", "start")
     elif action in ("build", "test"):
         build()
         if action == "test":
