@@ -4,11 +4,11 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = (
-    ".clang-format", ".clang-tidy", ".gitattributes", ".gitignore", ".github/workflows/ci.yml",
+    ".clang-format", ".clang-tidy", ".gitattributes", ".gitignore",
     ".pre-commit-config.yaml", "CMakeLists.txt", "CMakePresets.json",
     "README.md", "clice.toml", "pixi.toml", "pixi.lock", "vcpkg.json",
 )
-DIRECTORIES = ("src", "include", "tests", "cmake", ".cppkits")
+DIRECTORIES = ("src", "include", "tests", "cmake", ".cppkits", ".github/workflows")
 
 
 def main():
