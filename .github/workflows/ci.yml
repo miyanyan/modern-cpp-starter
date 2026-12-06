@@ -1,0 +1,23 @@
+name: C++ CI
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          run-install: false
+      - run: pixi run --locked setup
+      - run: pixi run --locked clice --version
+      - run: pixi run --locked start
+      - run: pixi run --locked test
+      - run: pixi run --locked check

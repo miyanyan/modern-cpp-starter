@@ -1,14 +1,10 @@
 """Install project tools and configure the host compiler environment."""
-import hashlib
 import json
 import os
-import platform
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tarfile
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / ".tools"
@@ -28,7 +24,17 @@ def run(*args, capture=False):
     ).stdout
 
 
-def prepare():
+def prepare_vcpkg():
+    executable = "vcpkg.exe" if WINDOWS else "vcpkg"
+    if override := ENV.get("VCPKG_ROOT"):
+        repo = (ROOT / Path(override).expanduser()).resolve()
+        for path in (repo / executable, repo / "scripts/buildsystems/vcpkg.cmake"):
+            if not path.is_file():
+                raise RuntimeError(f"Invalid VCPKG_ROOT: missing {path}")
+        if not os.access(repo / executable, os.X_OK):
+            raise RuntimeError(f"Invalid VCPKG_ROOT: cannot execute {repo / executable}")
+        return repo
+
     TOOLS.mkdir(exist_ok=True)
     repo = TOOLS / "vcpkg"
     if not (repo / ".git").exists():
@@ -41,53 +47,14 @@ def prepare():
         run("git", "-C", repo, "fetch", "--depth=1", "origin", VERSIONS["vcpkg"])
         run("git", "-C", repo, "checkout", "--detach", VERSIONS["vcpkg"])
     tool_stamp = TOOLS / "vcpkg-version.txt"
-    if (not (repo / ("vcpkg.exe" if WINDOWS else "vcpkg")).exists() or not tool_stamp.exists()
+    if (not (repo / executable).exists() or not tool_stamp.exists()
             or tool_stamp.read_text() != VERSIONS["vcpkg"]):
         if WINDOWS:
             run("cmd.exe", "/d", "/c", str(repo / "bootstrap-vcpkg.bat"), "-disableMetrics")
         else:
             run("sh", repo / "bootstrap-vcpkg.sh", "-disableMetrics")
         tool_stamp.write_text(VERSIONS["vcpkg"])
-    install_clice()
-
-
-def install_clice():
-    TOOLS.mkdir(exist_ok=True)
-    system = {"win32": "win", "linux": "linux", "darwin": "osx"}.get(sys.platform)
-    arch = platform.machine().lower()
-    arch = "64" if arch in ("amd64", "x86_64") else "arm64" if arch in ("arm64", "aarch64") else arch
-    if system == "linux" and arch == "arm64":
-        arch = "aarch64"
-    host = f"{system}-{arch}"
-    spec = VERSIONS["clice"]["platforms"].get(host)
-    if spec is None:
-        raise RuntimeError(f"Unsupported clice platform: {host}")
-    dest = TOOLS / "clice" / host
-    executable = dest / "clice/bin" / ("clice.exe" if WINDOWS else "clice")
-    stamp = dest / "archive-sha256.txt"
-    if (stamp.exists() and stamp.read_text() == spec["sha256"]
-            and executable.exists()):
-        return
-    archive = TOOLS / ("clice.zip" if WINDOWS else spec["url"].rsplit("/", 1)[1])
-    if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != spec["sha256"]:
-        prefix = ENV.get("CPPKITS_GITHUB_PREFIX", "")
-        run("curl.exe" if WINDOWS else "curl", "-fL", "--retry", "2", "--connect-timeout", "15",
-            "--max-time", "180", prefix + spec["url"], "-o", archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != spec["sha256"]:
-        raise RuntimeError("clice SHA256 mismatch")
-    dest.mkdir(parents=True, exist_ok=True)
-    if WINDOWS:
-        with zipfile.ZipFile(archive) as z:
-            for member in z.namelist():
-                if not (dest / member).resolve().is_relative_to(dest.resolve()):
-                    raise RuntimeError("Unsafe archive path")
-            z.extractall(dest)
-    else:
-        with tarfile.open(archive) as archive_file:
-            archive_file.extractall(dest, filter="data")
-    if not executable.is_file():
-        raise RuntimeError(f"clice executable missing from archive: {executable}")
-    stamp.write_text(spec["sha256"])
+    return repo.resolve()
 
 
 def compiler_env():
@@ -128,11 +95,19 @@ def compiler_env():
 
 
 def configure():
-    prepare()
+    vcpkg_root = prepare_vcpkg()
     compiler_env()
+    ENV["VCPKG_ROOT"] = str(vcpkg_root)
     runtime_id = ENV.get("CPPKITS_LINUX_RUNTIME_ID")
-    stamp = ROOT / "build" / PROFILE / ".cppkits-runtime-id"
+    build_dir = ROOT / "build" / PROFILE
+    stamp = build_dir / ".cppkits-runtime-id"
     refresh = runtime_id and (not stamp.exists() or stamp.read_text() != runtime_id)
+    cache = build_dir / "CMakeCache.txt"
+    if cache.is_file():
+        for line in cache.read_text(encoding="utf-8").splitlines():
+            if line.startswith("Z_VCPKG_ROOT_DIR:INTERNAL="):
+                refresh = refresh or Path(line.partition("=")[2]) != vcpkg_root
+                break
     run("cmake", *(["--fresh"] if refresh else []), "--preset", PROFILE)
     if runtime_id:
         stamp.write_text(runtime_id)
@@ -151,9 +126,6 @@ def main():
         print(f"profile: {PROFILE}")
         compiler_env()
         return
-    if action == "install-clice":
-        install_clice()
-        return
     if action in ("setup", "configure"):
         configure()
         if action == "setup":
@@ -161,6 +133,9 @@ def main():
                 run("pre-commit", "install")
             else:
                 print("No Git repository: hooks skipped. Run setup again after git init.")
+    elif action == "start":
+        configure()
+        run("cmake", "--build", ROOT / "build" / PROFILE, "--target", "start")
     elif action in ("build", "test"):
         build()
         if action == "test":

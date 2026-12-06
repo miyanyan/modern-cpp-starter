@@ -1,10 +1,11 @@
 [workspace]
-name = "miyan-cppkits"
+name = "modern-cpp-starter"
 version = "0.1.0"
-channels = ["conda-forge", "https://conda.clice.io"]
+channels = ["conda-forge", "https://conda.clice.io", "https://prefix.dev/miyanyan/miyanyan"]
 platforms = ["win-64", "linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
 
 [dependencies]
+clice = { version = "==1.0.0", channel = "https://prefix.dev/miyanyan/miyanyan" }
 python = "3.13.*"
 cmake = ">=3.31,<5"
 ninja = ">=1.12,<2"
@@ -16,19 +17,6 @@ CPPKITS_PROFILE = "native"
 
 [target.win-64.activation.env]
 CPPKITS_PROFILE = "msvc"
-CLICE = ".tools/clice/win-64/clice/bin/clice.exe"
-
-[target.linux-64.activation.env]
-CLICE = ".tools/clice/linux-64/clice/bin/clice"
-
-[target.linux-aarch64.activation.env]
-CLICE = ".tools/clice/linux-aarch64/clice/bin/clice"
-
-[target.osx-64.activation.env]
-CLICE = ".tools/clice/osx-64/clice/bin/clice"
-
-[target.osx-arm64.activation.env]
-CLICE = ".tools/clice/osx-arm64/clice/bin/clice"
 
 [feature.xclang]
 platforms = ["win-64"]
@@ -51,12 +39,11 @@ xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" 
 setup = "python .cppkits/tools/dev.py setup"
 configure = "python .cppkits/tools/dev.py configure"
 build = "python .cppkits/tools/dev.py build"
+start = "python .cppkits/tools/dev.py start"
 test = "python .cppkits/tools/dev.py test"
-_cppkits-install-clice = "python .cppkits/tools/dev.py install-clice"
-clice = { cmd = "$CLICE", depends-on = ["_cppkits-install-clice"] }
-fmt = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
-_cppkits-format-check = { cmd = "$CLICE format src --workspace . --configuration $CPPKITS_PROFILE --check", depends-on = ["configure"] }
-lint = { cmd = "$CLICE lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
+fmt = "python .cppkits/tools/format.py"
+_cppkits-format-check = "python .cppkits/tools/format.py --check"
+lint = { cmd = "clice lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
 check = { depends-on = ["_cppkits-format-check", "lint"] }
 doctor = "python .cppkits/tools/dev.py doctor"
 package-template = "python .cppkits/tools/package_template.py"

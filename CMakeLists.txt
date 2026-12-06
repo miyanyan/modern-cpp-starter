@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.31)
-project(miyan_cppkits VERSION 0.1.0 LANGUAGES CXX)
+project(modern_cpp_starter VERSION 0.1.0 LANGUAGES CXX)
 find_package(fmt CONFIG REQUIRED)
 add_executable(hello src/main.cpp)
 target_compile_features(hello PRIVATE cxx_std_20)
@@ -9,4 +9,4 @@ cppkits_deploy_runtime(hello fmt::fmt)
 
 enable_testing()
 add_test(NAME hello COMMAND hello)
-set_tests_properties(hello PROPERTIES PASS_REGULAR_EXPRESSION "Hello, modern C\\+\\+!")
+add_custom_target(start COMMAND hello DEPENDS hello USES_TERMINAL)

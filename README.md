@@ -1,4 +1,4 @@
-# miyan-cppkits
+# modern-cpp-starter
 
 C++20 跨平台项目模板：pixi 管理工具和 Python，vcpkg 管理 C++ 依赖，
 CMake/Ninja 构建，clice + pre-commit 检查代码。示例链接 fmt 编译库。
@@ -14,41 +14,65 @@ CMake/Ninja 构建，clice + pre-commit 检查代码。示例链接 fmt 编译�
 | macOS Intel / Apple Silicon | Xcode Command Line Tools（`xcode-select --install`） | native |
 
 Ubuntu 可用 `sudo apt install build-essential curl zip unzip tar pkg-config` 准备依赖。
-三个平台使用相同命令：
+在 GitHub 上点击 [Use this template](https://github.com/miyanyan/modern-cpp-starter/generate) 创建自己的仓库。
+克隆新仓库，在项目根目录打开终端。三个平台都用同一条命令构建并运行示例：
+
+```sh
+pixi run --locked start
+```
+
+首次运行会准备构建工具并安装 fmt。看到 `Hello, modern C++!` 后，打开
+`src/main.cpp`，修改问候语并保存，再运行一次同样的命令即可看到新输出。
+
+已有可用的 vcpkg 时，把 `VCPKG_ROOT` 指向它的安装根目录。例如在 PowerShell 中执行
+`$env:VCPKG_ROOT = 'D:\dev\vcpkg'`，然后运行上面的命令。目录中须包含
+`vcpkg.exe`（Linux 和 macOS 为 `vcpkg`）以及 `scripts/buildsystems/vcpkg.cmake`。
+模板直接使用这份安装，由你维护其版本。路径无效时，构建会报出缺少的文件。
+未设置 `VCPKG_ROOT` 时，pixi 构建任务会在项目的 `.tools/vcpkg` 自动准备固定版本。
+切换安装后，运行 `pixi run configure` 会自动刷新构建缓存。直接使用 CMake 时可运行
+`cmake --fresh --preset <preset>`。
+
+开始开发时，在项目根目录初始化一次，再进入开发环境：
 
 ```powershell
 pixi run --locked setup
-pixi run --locked test
-pixi run --locked check
+pixi shell
 ```
 
-pixi 安装 Python、CMake、Ninja、Git 和 pre-commit；setup 准备固定版本的 vcpkg、
-clice 和 C++ 依赖，并在已有 Git 仓库中安装提交钩子。
+pixi 从 `https://prefix.dev/miyanyan/miyanyan` 安装 clice 1.0.0，并在多个项目间复用包缓存。
+setup 生成编译数据库，并在已有 Git 仓库中安装提交钩子。
+进入 shell 后可以直接使用 clice：
+
+```sh
+clice --version
+clice format src/main.cpp --check
+clice lint
+```
+
+把 `--check` 去掉即可格式化文件。`clice lint` 自动读取当前 pixi 环境对应的编译数据库。
+以后打开新终端，只需在项目中运行 `pixi shell`，用完输入 `exit` 退出。
+只执行一条命令时也可以用 `pixi run clice lint`。
+
+[GitHub Actions 工作流](.github/workflows/ci.yml) 在每次 push 和 pull request 时，
+对 Windows x64、Ubuntu x64、macOS Apple Silicon 分别执行同一组 `setup`、`start`、
+`test` 和 `check` 命令。各平台结果可在仓库的 Actions 页查看。Linux ARM64 和
+macOS Intel 有锁定环境，尚待验证。
 
 | 命令 | 用途 |
 | --- | --- |
 | `pixi run build` | 构建项目 |
 | `pixi run test` | 构建并运行基础 CTest |
 | `pixi run check` | 格式检查和静态分析 |
-| `pixi run fmt` | 格式化 src |
+| `pixi run fmt` | 格式化 src、include、tests 中的 C++ 源文件和头文件 |
 | `pixi run doctor` | 检测工具和编译器 |
-| `pixi run package-template` | 生成 dist/miyan-cppkits-template.zip |
+| `pixi run package-template` | 生成 dist/modern-cpp-starter-template.zip |
 
-提交钩子格式化本次提交的 C++ 文件；完整检查使用 check。
+提交钩子只格式化上述目录中本次提交的 C++ 文件。fmt 和 check 也覆盖尚未加入 CMake 目标的头文件。
 
-fmt、lint 和提交钩子直接调用 clice CLI，check 由 pixi 组合格式检查与 lint。
-按目录格式化与 lint 均先配置 CMake，以获得当前平台的编译数据库；不会先编译。
-提交钩子按具体文件格式化，使用不依赖编译数据库的 format 配置。也可以直接使用 CLI：
-
-```powershell
-pixi run clice --help
-pixi run clice format src/main.cpp --workspace . --configuration format --check
-pixi run lint
-```
-
-直接调用 clice lint 时，先运行 configure，并指定 Windows 的 msvc 或 Linux/macOS 的 native
-configuration。Python 只处理工具安装、MSVC 环境和可选交叉编译准备，不转发 clice 参数。
-clice 发行包按平台/架构选择，校验 SHA256；Unix 使用 tar.gz，Windows 使用 zip。
+check 组合格式检查与 lint。格式化直接处理源文件，lint 先配置 CMake 以获得当前平台的编译数据库。
+提交钩子按具体文件格式化，使用不依赖编译数据库的 format 配置。
+若修改了 CMake 目标，运行 `pixi run configure` 刷新编译数据库，再运行 `clice lint`。
+可用 `pixi run --locked clice --version` 查看当前环境中的版本。
 
 ## 修改为自己的项目
 
@@ -81,10 +105,12 @@ pixi 没有通用 manifest include，所以 `pixi.toml` 留在根目录由项目
 若使用不同的构建目录布局，可直接在 pixi 公共任务中调用自己的 CMake 命令。
 
 - 修改 pixi.toml、vcpkg.json 的 name 和 CMakeLists.txt 的 project 名称。
-- 替换 src/main.cpp，并调整 CMake 的 hello 目标和基础测试。
+- 替换 src/main.cpp。给 hello 目标改名时，同步更新 CMakeLists.txt 中的测试和 start 目标引用。
 - C++ 依赖添加到 vcpkg.json，再在 CMake 中使用 find_package/target_link_libraries。
 - Python 依赖使用 `pixi add --pypi 包名`。修改环境后更新并提交 pixi.lock。
-- .cppkits/tools/versions.json 固定 vcpkg 和 clice 版本；升级 vcpkg 时同步更新 builtin-baseline。
+- clice 版本和来源由 pixi.toml 指定。升级时更新并提交 pixi.lock。
+- `.cppkits/tools/versions.json` 固定自动安装的 vcpkg 版本。升级时同步更新 `vcpkg.json` 的 `builtin-baseline`。
+  外部 vcpkg 的 ports 版本库也须包含该 baseline 要求的版本，否则在解析依赖时会报错。
 
 ## Windows 可选编译配置
 
@@ -124,9 +150,7 @@ Windows x64/MSVC 和 WSL Ubuntu x64/GCC 13 的 setup、test、check 已实际通
 
 ## 网络与本地文件
 
-默认使用官方来源，可在终端设置 HTTP_PROXY / HTTPS_PROXY。
-CPPKITS_GITHUB_PREFIX 仅为 clice 下载 URL 添加镜像前缀；
-vcpkg 下载缓存/镜像需另行配置 X_VCPKG_ASSET_SOURCES，pixi channel 也单独配置。
-不承诺国内无代理首次安装，下载仍执行 SHA256 校验。
+可在终端设置 HTTP_PROXY / HTTPS_PROXY。pixi 按锁文件下载并校验工具包。
+vcpkg 的下载缓存和镜像可通过 X_VCPKG_ASSET_SOURCES 配置。
 
 .pixi、.tools、build、dist 均不纳入 Git，也不会包含在模板 ZIP 中。

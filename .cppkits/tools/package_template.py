@@ -4,7 +4,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = (
-    ".clang-format", ".clang-tidy", ".gitattributes", ".gitignore",
+    ".clang-format", ".clang-tidy", ".gitattributes", ".gitignore", ".github/workflows/ci.yml",
     ".pre-commit-config.yaml", "CMakeLists.txt", "CMakePresets.json",
     "README.md", "clice.toml", "pixi.toml", "pixi.lock", "vcpkg.json",
 )
@@ -12,7 +12,7 @@ DIRECTORIES = ("src", "include", "tests", "cmake", ".cppkits")
 
 
 def main():
-    output = ROOT / "dist/miyan-cppkits-template.zip"
+    output = ROOT / "dist/modern-cpp-starter-template.zip"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / name for name in FILES]
     for directory in DIRECTORIES:

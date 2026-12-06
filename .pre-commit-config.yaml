@@ -5,4 +5,4 @@ repos:
         name: C++ format (clice)
         language: system
         entry: pixi run clice format --workspace . --configuration format
-        files: '\.(cpp|hpp|h|cc|cxx)$'
+        files: '^(src|include|tests)/.*\.(cpp|cc|cxx|h|hpp|hh|hxx)$'
