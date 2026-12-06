@@ -36,6 +36,7 @@ xclang = { features = ["xclang"], solve-group = "default" }
 xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }
 
 [tasks]
+init = "python .cppkits/tools/init_project.py"
 setup = "python .cppkits/tools/dev.py setup"
 configure = "python .cppkits/tools/dev.py configure"
 build = "python .cppkits/tools/dev.py build"

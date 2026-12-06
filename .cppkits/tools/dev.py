@@ -139,18 +139,7 @@ def main():
     elif action in ("build", "test"):
         build()
         if action == "test":
-            if PROFILE == "xclang-linux":
-                distro = ENV.get("CPPKITS_WSL_DISTRO", "Ubuntu")
-                linux_build = run("wsl.exe", "-d", distro, "--exec", "wslpath",
-                                  "-a", (ROOT / "build" / PROFILE).as_posix(), capture=True).strip()
-                output = run("wsl.exe", "-d", distro, "--exec", linux_build + "/hello",
-                             capture=True)
-                print(output, end="")
-                if output.strip() != "Hello, modern C++!":
-                    raise RuntimeError("Cross-compiled program returned unexpected output")
-            else:
-                run("ctest", "--test-dir", ROOT / "build" / PROFILE,
-                    "--output-on-failure")
+            run("ctest", "--test-dir", ROOT / "build" / PROFILE, "--output-on-failure")
     else:
         raise RuntimeError(f"Unknown task: {action}")
 

@@ -1,5 +1,6 @@
 """Export only template sources, never local environments or build caches."""
 from pathlib import Path
+import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -12,7 +13,8 @@ DIRECTORIES = ("src", "include", "tests", "cmake", ".cppkits", ".github/workflow
 
 
 def main():
-    output = ROOT / "dist/modern-cpp-starter-template.zip"
+    name = tomllib.loads((ROOT / "pixi.toml").read_text(encoding="utf-8"))["workspace"]["name"]
+    output = ROOT / "dist" / f"{name}-template.zip"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / name for name in FILES]
     for directory in DIRECTORIES:
