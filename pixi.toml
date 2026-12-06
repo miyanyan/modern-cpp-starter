@@ -12,6 +12,22 @@ ninja = ">=1.12,<2"
 git = ">=2.47,<3"
 pre-commit = ">=4,<5"
 
+# Project commands. The built-in tasks use helpers in .cppkits/tools/.
+[tasks]
+init = "python .cppkits/tools/init_project.py"
+setup = "python .cppkits/tools/dev.py setup"
+configure = "python .cppkits/tools/dev.py configure"
+build = "python .cppkits/tools/dev.py build"
+start = "python .cppkits/tools/dev.py start"
+test = "python .cppkits/tools/dev.py test"
+fmt = "python .cppkits/tools/format.py"
+_cppkits-format-check = "python .cppkits/tools/format.py --check"
+lint = { cmd = "clice lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
+check = { depends-on = ["_cppkits-format-check", "lint"] }
+doctor = "python .cppkits/tools/dev.py doctor"
+package-template = "python .cppkits/tools/package_template.py"
+
+# Compiler profiles used by the built-in CMake presets.
 [activation.env]
 CPPKITS_PROFILE = "native"
 
@@ -35,19 +51,6 @@ default = { features = [], solve-group = "default" }
 xclang = { features = ["xclang"], solve-group = "default" }
 xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }
 
-[tasks]
-init = "python .cppkits/tools/init_project.py"
-setup = "python .cppkits/tools/dev.py setup"
-configure = "python .cppkits/tools/dev.py configure"
-build = "python .cppkits/tools/dev.py build"
-start = "python .cppkits/tools/dev.py start"
-test = "python .cppkits/tools/dev.py test"
-fmt = "python .cppkits/tools/format.py"
-_cppkits-format-check = "python .cppkits/tools/format.py --check"
-lint = { cmd = "clice lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
-check = { depends-on = ["_cppkits-format-check", "lint"] }
-doctor = "python .cppkits/tools/dev.py doctor"
-package-template = "python .cppkits/tools/package_template.py"
 [target.win-64.tasks]
 test-dll = { cmd = "python .cppkits/tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
 build-linux = { cmd = "python .cppkits/tools/dev.py build", env = { CPPKITS_PROFILE = "xclang-linux" } }

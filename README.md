@@ -23,6 +23,7 @@ pixi run --locked start
 ```
 
 Use `pixi run init` without an argument to use the checkout directory name.
+The name also determines the executable name and the `dist/<name>-template.zip` archive.
 The first build installs the tools and builds the example with fmt. It prints
 `Hello, modern C++!`. Edit [src/main.cpp](src/main.cpp) and run the command again.
 
@@ -44,8 +45,17 @@ Lint, builds, and tests run on Windows, Ubuntu, and macOS. See the [workflows](.
 
 ## Make it your own
 
-- The workspace name in `pixi.toml` names the CMake project, executable, and `dist/<name>-template.zip`.
-- Register tests with `add_test(NAME ... COMMAND <executable-target> ...)`. The native and WSL tasks both run CTest. The cross-build runs Linux executables in WSL Ubuntu by default. Set `CPPKITS_WSL_DISTRO` to select another distribution.
-- Add C++ libraries to `vcpkg.json` and link them in `CMakeLists.txt`. The `fmt::fmt` target is a working example.
+| To change | Where |
+| --- | --- |
+| Entry point, source files, or C++ standard | Edit `SOURCES` or `CXX_STANDARD` in [CMakeLists.txt](CMakeLists.txt). |
+| C++ dependencies | Add the port to [vcpkg.json](vcpkg.json), then add its `find_package` call and target to `LIBRARIES` in CMake. |
+| Tests or target-specific settings | Use `add_test()` or `add_subdirectory(tests)` after `cppkits_add_app`. The application target is `${app_target}`. |
+| Project name, development tools, or commands | Use `pixi run init` for the name. Edit dependencies and tasks in [pixi.toml](pixi.toml). |
+
+Keep sources in `src/`, headers in `include/`, and tests in `tests/` to include
+them in formatting and template archives. The built-in presets, toolchains, runtime deployment, and
+`start` target live in [`.cppkits/`](.cppkits/). Add project-specific presets to
+the root `CMakePresets.json`. Native and WSL builds both run tests registered with CMake.
+
 - Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. When unset, the build installs the pinned version in `.tools/vcpkg`.
-- On Windows, try the experimental xclang builds with `pixi run -e xclang test`, or cross-compile for Linux and test it in WSL Ubuntu with `pixi run -e xclang-linux test-linux`.
+- On Windows, try the experimental xclang builds with `pixi run -e xclang test`, or cross-compile for Linux and test in WSL Ubuntu with `pixi run -e xclang-linux test-linux`. Set `CPPKITS_WSL_DISTRO` to select another distribution.

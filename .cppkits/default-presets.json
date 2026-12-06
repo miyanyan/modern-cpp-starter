@@ -1,0 +1,12 @@
+{
+  "version": 6,
+  "include": ["presets.json"],
+  "configurePresets": [
+    { "name": "native", "inherits": "cppkits-native" },
+    { "name": "msvc", "inherits": "cppkits-msvc" },
+    { "name": "xclang", "inherits": "cppkits-xclang" },
+    { "name": "msvc-dll", "inherits": "cppkits-msvc-dll" },
+    { "name": "xclang-dll", "inherits": "cppkits-xclang-dll" },
+    { "name": "xclang-linux", "inherits": "cppkits-xclang-linux" }
+  ]
+}
