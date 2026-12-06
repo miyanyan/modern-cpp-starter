@@ -38,14 +38,16 @@ platforms = ["win-64"]
 
 [feature.xclang.activation.env]
 CPPKITS_PROFILE = "xclang"
+CPPKITS_XCLANG_TOOLCHAIN = "%CONDA_PREFIX%/opt/xclang/lib/cmake/xclang/toolchain.cmake"
 
 [feature.xclang.dependencies]
 xclang = "==23.1.5.2"
 
 [feature.xclang-linux.activation.env]
 CPPKITS_PROFILE = "xclang-linux"
+CPPKITS_LINUX_RUNTIME = "%PIXI_PROJECT_ROOT%/.tools/linux-runtime"
 # WSLENV translates this Windows path list for the Linux dynamic loader.
-LD_LIBRARY_PATH = "%PIXI_PROJECT_ROOT%/.tools/linux-runtime/lib;%PIXI_PROJECT_ROOT%/build/xclang-linux/vcpkg_installed/x64-linux-xclang-dynamic/debug/lib"
+LD_LIBRARY_PATH = "%CPPKITS_LINUX_RUNTIME%/lib;%PIXI_PROJECT_ROOT%/build/xclang-linux/vcpkg_installed/x64-linux-xclang-dynamic/debug/lib"
 WSLENV = "LD_LIBRARY_PATH/lp:%WSLENV%"
 
 [environments]

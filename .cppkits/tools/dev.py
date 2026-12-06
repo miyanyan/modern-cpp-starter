@@ -65,16 +65,8 @@ def compiler_env():
             raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
         return
     if PROFILE.startswith("xclang"):
-        prefix = Path(ENV["CONDA_PREFIX"])
-        candidates = list(prefix.glob("**/lib/cmake/xclang/toolchain.cmake"))
-        if not candidates:
+        if not Path(ENV.get("CPPKITS_XCLANG_TOOLCHAIN", "")).is_file():
             raise RuntimeError("xclang CMake toolchain not found; select an xclang environment")
-        ENV["CPPKITS_XCLANG_TOOLCHAIN"] = str(candidates[0])
-        if PROFILE == "xclang-linux":
-            from linux_runtime import ensure_runtime
-            runtime, identity = ensure_runtime(ROOT, candidates[0].parents[3], ENV)
-            ENV["CPPKITS_LINUX_RUNTIME"] = runtime.as_posix()
-            ENV["CPPKITS_LINUX_RUNTIME_ID"] = identity
         return
     vswhere = Path(os.environ.get("ProgramFiles(x86)", "")) / "Microsoft Visual Studio/Installer/vswhere.exe"
     if not vswhere.exists():
@@ -98,7 +90,10 @@ def configure():
     vcpkg_root = prepare_vcpkg()
     compiler_env()
     ENV["VCPKG_ROOT"] = str(vcpkg_root)
-    runtime_id = ENV.get("CPPKITS_LINUX_RUNTIME_ID")
+    runtime_id = None
+    if PROFILE == "xclang-linux":
+        from linux_runtime import ensure_runtime
+        runtime_id = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
     build_dir = ROOT / "build" / PROFILE
     stamp = build_dir / ".cppkits-runtime-id"
     refresh = runtime_id and (not stamp.exists() or stamp.read_text() != runtime_id)

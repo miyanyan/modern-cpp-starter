@@ -1,23 +1,27 @@
 """Build one shared C++ runtime for all Linux DSOs, using xclang's shipped sources."""
 import hashlib
+import os
 from pathlib import Path
 import subprocess
+import sys
 
 
-def ensure_runtime(root, xclang, env):
-    version = subprocess.check_output([str(xclang / 'bin/clang++.exe'), '--version'], env=env)
+def ensure_runtime():
+    toolchain = Path(os.environ['CPPKITS_XCLANG_TOOLCHAIN'])
+    xclang = toolchain.parents[3]
+    version = subprocess.check_output([str(xclang / 'bin/clang++.exe'), '--version'])
     identity = hashlib.sha256(Path(__file__).read_bytes() + version).hexdigest()
-    prefix = root / '.tools/linux-runtime'
+    prefix = Path(os.environ['CPPKITS_LINUX_RUNTIME'])
     stamp = prefix / 'build-id.txt'
     required = ['libc++.so.1.0', 'libc++abi.so.1.0', 'libunwind.so.1.0']
     if (stamp.exists() and stamp.read_text() == identity
             and all((prefix / 'lib' / name).exists() for name in required)):
-        return prefix, identity
-    build = root / 'build/runtime-linux'
+        return identity
+    build = Path(__file__).resolve().parents[2] / 'build/runtime-linux'
     build.mkdir(parents=True, exist_ok=True)
     args = [
-        'cmake', '-S', str(xclang / 'libc++/src/runtimes'), '-B', str(build), '-G', 'Ninja',
-        '-DCMAKE_TOOLCHAIN_FILE=' + str(xclang / 'lib/cmake/xclang/toolchain.cmake'),
+        'cmake', '--fresh', '-S', str(xclang / 'libc++/src/runtimes'), '-B', str(build), '-G', 'Ninja',
+        '-DCMAKE_TOOLCHAIN_FILE=' + str(toolchain),
         '-DXCLANG_TARGET=x86_64-unknown-linux-gnu', '-DCMAKE_BUILD_TYPE=Release',
         '-DCMAKE_INSTALL_PREFIX=' + str(prefix),
         '-DLLVM_ENABLE_RUNTIMES=libunwind;libcxxabi;libcxx',
@@ -35,11 +39,15 @@ def ensure_runtime(root, xclang, env):
         '-DCMAKE_INSTALL_RPATH=$ORIGIN', '-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON',
     ]
     report = build / 'shared-runtime.log'
-    print(f'Preparing shared Linux C++ runtime; log: {report}', flush=True)
+    print(f'Preparing shared Linux C++ runtime; log: {report}', file=sys.stderr, flush=True)
     with report.open('w', encoding='utf-8') as log:
         for command in (args, ['cmake', '--build', str(build), '--target', 'install', '--parallel', '8']):
-            result = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT)
+            result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
             if result.returncode:
                 raise RuntimeError(f'Shared runtime build failed; see {report}')
     stamp.write_text(identity)
-    return prefix, identity
+    return identity
+
+
+if __name__ == '__main__':
+    print(ensure_runtime())

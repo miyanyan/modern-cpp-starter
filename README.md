@@ -60,3 +60,8 @@ the root `CMakePresets.json`. Native and WSL builds both run tests registered wi
 - Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. When unset, the build installs the pinned version in `.tools/vcpkg`.
 - On Windows, try `pixi run -e xclang test` for a native xclang build.
 - Use `pixi run build-linux` on Windows to cross-compile for Linux. `pixi run test-linux` builds on Windows and runs the tests in WSL Ubuntu. The `xclang-linux` Pixi environment sets `LD_LIBRARY_PATH` to the C++ runtime and vcpkg Debug library directories. Set `CPPKITS_WSL_DISTRO` to select another distribution.
+
+Once vcpkg is available, you can run CMake directly. Enter `pixi shell -e xclang`
+or `pixi shell -e xclang-linux`, then run `cmake --preset xclang` or
+`cmake --preset xclang-linux`, respectively. The first Linux configure builds
+the shared C++ runtime. Subsequent builds reuse it.
