@@ -32,22 +32,12 @@ The first run installs the tools and builds the example with fmt. It prints
 | `pixi run build` | Build the project |
 | `pixi run test` | Build and run the tests |
 | `pixi run fmt` | Format C++ sources and headers |
+| `pixi run fmt --check` | Check formatting |
+| `pixi run lint` | Generate the compilation database and run clang-tidy checks with clice |
 | `pixi run check` | Check formatting and run static analysis |
 
-CI checks formatting once on Ubuntu and runs the build, tests, and lint on
-Windows, Ubuntu, and macOS. See the [CI workflow](.github/workflows/ci.yml).
-
-Other Pixi projects can reuse either check by adding a job to their workflow.
-The caller provides a `pixi.lock` and the corresponding task (`fmt --check` or
-`lint` with clice). Lint defaults to Ubuntu. Set `with.runner` to select another OS.
-
-```yaml
-jobs:
-  format:
-    uses: miyanyan/modern-cpp-starter/.github/workflows/format.yml@main
-  lint:
-    uses: miyanyan/modern-cpp-starter/.github/workflows/lint.yml@main
-```
+On pushes and pull requests, GitHub Actions checks formatting once on Ubuntu.
+Lint, builds, and tests run on Windows, Ubuntu, and macOS. See the [workflows](.github/workflows).
 
 ## Make it your own
 

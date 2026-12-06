@@ -1,23 +1,20 @@
-name: C++ static analysis
-on:
-  workflow_call:
-    inputs:
-      runner:
-        description: GitHub-hosted runner for the project's native build
-        type: string
-        default: ubuntu-24.04
+name: Lint
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
 
 jobs:
   lint:
-    name: clice lint
-    runs-on: ${{ inputs.runner }}
+    name: clice lint (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           run-install: false
-      - run: pixi run --locked clice --version
       - run: pixi run --locked lint

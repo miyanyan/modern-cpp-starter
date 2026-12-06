@@ -1,16 +1,13 @@
-name: C++ CI
+name: Build and test
 on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
 
 jobs:
-  format:
-    uses: ./.github/workflows/format.yml
-
   native:
     name: Build and test (${{ matrix.os }})
-    strategy: &native-platforms
+    strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-24.04, macos-15]
@@ -23,9 +20,3 @@ jobs:
       - run: pixi run --locked setup
       - run: pixi run --locked start
       - run: pixi run --locked test
-
-  lint:
-    strategy: *native-platforms
-    uses: ./.github/workflows/lint.yml
-    with:
-      runner: ${{ matrix.os }}

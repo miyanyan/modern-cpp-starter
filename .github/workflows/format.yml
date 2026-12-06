@@ -1,5 +1,5 @@
-name: C++ formatting
-on: workflow_call
+name: Format
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
