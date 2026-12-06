@@ -53,9 +53,10 @@ Lint, builds, and tests run on Windows, Ubuntu, and macOS. See the [workflows](.
 | Project name, development tools, or commands | Use `pixi run init` for the name. Edit dependencies and tasks in [pixi.toml](pixi.toml). |
 
 Keep sources in `src/`, headers in `include/`, and tests in `tests/` to include
-them in formatting and template archives. The built-in presets, toolchains, and
-runtime deployment helpers live in [`.cppkits/`](.cppkits/). Add project-specific presets to
+them in formatting and template archives. The built-in presets and toolchains
+live in [`.cppkits/`](.cppkits/). Add project-specific presets to
 the root `CMakePresets.json`. Native and WSL builds both run tests registered with CMake.
 
 - Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. When unset, the build installs the pinned version in `.tools/vcpkg`.
-- On Windows, try the experimental xclang builds with `pixi run -e xclang test`, or cross-compile for Linux and test in WSL Ubuntu with `pixi run -e xclang-linux test-linux`. Set `CPPKITS_WSL_DISTRO` to select another distribution.
+- On Windows, try `pixi run -e xclang test` for a native xclang build.
+- Use `pixi run build-linux` on Windows to cross-compile for Linux. `pixi run test-linux` builds on Windows and runs the tests in WSL Ubuntu. The `xclang-linux` Pixi environment sets `LD_LIBRARY_PATH` to the C++ runtime and vcpkg Debug library directories. Set `CPPKITS_WSL_DISTRO` to select another distribution.

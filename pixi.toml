@@ -44,6 +44,9 @@ xclang = "==23.1.5.2"
 
 [feature.xclang-linux.activation.env]
 CPPKITS_PROFILE = "xclang-linux"
+# WSLENV translates this Windows path list for the Linux dynamic loader.
+LD_LIBRARY_PATH = "%PIXI_PROJECT_ROOT%/.tools/linux-runtime/lib;%PIXI_PROJECT_ROOT%/build/xclang-linux/vcpkg_installed/x64-linux-xclang-dynamic/debug/lib"
+WSLENV = "LD_LIBRARY_PATH/lp:%WSLENV%"
 
 [environments]
 default = { features = [], solve-group = "default" }
@@ -52,5 +55,5 @@ xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" 
 
 [target.win-64.tasks]
 test-dll = { cmd = "python .cppkits/tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
-build-linux = { cmd = "python .cppkits/tools/dev.py build", env = { CPPKITS_PROFILE = "xclang-linux" } }
-test-linux = { cmd = "python .cppkits/tools/dev.py test", env = { CPPKITS_PROFILE = "xclang-linux" } }
+build-linux = { depends-on = [{ task = "build", environment = "xclang-linux" }] }
+test-linux = { depends-on = [{ task = "test", environment = "xclang-linux" }] }

@@ -57,7 +57,6 @@
       "name": "cppkits-msvc-dll",
       "inherits": "cppkits-msvc",
       "cacheVariables": {
-        "CPPKITS_REQUIRE_SHARED_FMT": "ON",
         "VCPKG_TARGET_TRIPLET": "x64-windows",
         "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL"
       },
@@ -67,7 +66,6 @@
       "name": "cppkits-xclang-dll",
       "inherits": "cppkits-xclang",
       "cacheVariables": {
-        "CPPKITS_REQUIRE_SHARED_FMT": "ON",
         "VCPKG_TARGET_TRIPLET": "x64-windows-xclang-dynamic"
       },
       "hidden": true
@@ -76,7 +74,7 @@
       "name": "cppkits-xclang-linux",
       "inherits": "cppkits-xclang",
       "cacheVariables": {
-        "CPPKITS_REQUIRE_SHARED_FMT": "ON",
+        "CMAKE_BUILD_RPATH_USE_ORIGIN": "ON",
         "VCPKG_TARGET_TRIPLET": "x64-linux-xclang-dynamic",
         "XCLANG_TARGET": "x86_64-unknown-linux-gnu",
         "CMAKE_CROSSCOMPILING_EMULATOR": "python;${sourceDir}/.cppkits/tools/run_in_wsl.py",

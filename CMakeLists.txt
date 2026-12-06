@@ -12,9 +12,3 @@ set_target_properties(example PROPERTIES
 
 enable_testing()
 add_test(NAME ${PROJECT_NAME} COMMAND example)
-
-# Stage shared libraries next to the executable for the DLL and WSL presets.
-if(CPPKITS_REQUIRE_SHARED_FMT)
-    include(.cppkits/cmake/deploy_runtime.cmake)
-    cppkits_deploy_runtime(example fmt::fmt)
-endif()
