@@ -12,32 +12,35 @@ ninja = ">=1.12,<2"
 git = ">=2.47,<3"
 pre-commit = ">=4,<5"
 
-# Project commands. The built-in tasks use helpers in .cppkits/tools/.
+# Project tasks. CMake presets define targets, build directories and test selection.
 [tasks]
 init = "python .cppkits/tools/init_project.py"
-setup = "python .cppkits/tools/dev.py setup"
-configure = "python .cppkits/tools/dev.py configure"
-build = "python .cppkits/tools/dev.py build"
-test = "python .cppkits/tools/dev.py test"
+setup = { cmd = "python .cppkits/tools/dev.py hooks", depends-on = ["configure"] }
+configure = "python .cppkits/tools/dev.py configure $CPPKITS_PROFILE"
+build = { cmd = "cmake --build --preset $CPPKITS_PROFILE", depends-on = ["configure"] }
+test = { cmd = "ctest --preset $CPPKITS_PROFILE", depends-on = ["build"] }
 fmt = "python .cppkits/tools/format.py"
 _cppkits-format-check = "python .cppkits/tools/format.py --check"
 lint = { cmd = "clice lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
 check = { depends-on = ["_cppkits-format-check", "lint"] }
 doctor = "python .cppkits/tools/dev.py doctor"
-package-template = "python .cppkits/tools/package_template.py"
 
 # Compiler profiles used by the built-in CMake presets.
 [activation.env]
-CPPKITS_PROFILE = "native"
+CPPKITS_PROFILE = "dev"
+
+[feature.native.target.win-64.activation]
+scripts = [".cppkits/tools/activate-msvc.bat"]
 
 [target.win-64.activation.env]
-CPPKITS_PROFILE = "msvc"
+CPPKITS_DLL_PROFILE = "msvc-dll"
 
 [feature.xclang]
 platforms = ["win-64"]
 
 [feature.xclang.activation.env]
 CPPKITS_PROFILE = "xclang"
+CPPKITS_DLL_PROFILE = "xclang-dll"
 CPPKITS_XCLANG_TOOLCHAIN = "%CONDA_PREFIX%/opt/xclang/lib/cmake/xclang/toolchain.cmake"
 
 [feature.xclang.dependencies]
@@ -51,11 +54,11 @@ LD_LIBRARY_PATH = "%CPPKITS_LINUX_RUNTIME%/lib;%PIXI_PROJECT_ROOT%/build/xclang-
 WSLENV = "LD_LIBRARY_PATH/lp:%WSLENV%"
 
 [environments]
-default = { features = [], solve-group = "default" }
+default = { features = ["native"], solve-group = "default" }
 xclang = { features = ["xclang"], solve-group = "default" }
 xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }
 
 [target.win-64.tasks]
-test-dll = { cmd = "python .cppkits/tools/dev.py test", env = { CPPKITS_LINKAGE = "dll" } }
-build-linux = { depends-on = [{ task = "build", environment = "xclang-linux" }] }
-test-linux = { depends-on = [{ task = "test", environment = "xclang-linux" }] }
+test-dll = "python .cppkits/tools/dev.py configure $CPPKITS_DLL_PROFILE && cmake --build --preset $CPPKITS_DLL_PROFILE && ctest --preset $CPPKITS_DLL_PROFILE"
+build-linux = "pixi run -e xclang-linux build"
+test-linux = "pixi run -e xclang-linux test"

@@ -6,6 +6,8 @@ permissions:
 
 jobs:
   lint:
+    env:
+      VCPKG_ROOT: ''
     name: clice lint (${{ matrix.os }})
     strategy:
       fail-fast: false

@@ -1,4 +1,0 @@
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/pixi.toml")
-execute_process(COMMAND pixi workspace name get --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/pixi.toml"
-    OUTPUT_VARIABLE workspace_name OUTPUT_STRIP_TRAILING_WHITESPACE
-    COMMAND_ERROR_IS_FATAL ANY)

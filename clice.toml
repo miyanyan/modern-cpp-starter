@@ -11,6 +11,10 @@ format = false
 background_index = false
 
 [[rules]]
+configuration = "dev"
+compile_commands = ["build/dev"]
+
+[[rules]]
 configuration = "msvc"
 compile_commands = ["build/msvc"]
 

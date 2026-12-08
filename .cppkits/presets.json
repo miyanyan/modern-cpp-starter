@@ -25,10 +25,6 @@
     {
       "name": "cppkits-msvc",
       "inherits": "cppkits-base",
-      "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
-        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
-      },
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -82,5 +78,8 @@
       },
       "hidden": true
     }
+  ],
+  "testPresets": [
+    { "name": "cppkits-test", "hidden": true, "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } }
   ]
 }

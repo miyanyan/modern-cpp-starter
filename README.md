@@ -22,15 +22,24 @@ pixi run init my-app
 pixi run --locked test
 ```
 
-Use `pixi run init` without an argument to use the checkout directory name.
-The test task builds the project with CMake and runs the tests registered with CTest.
-To run the sample yourself after building, use `build/msvc/bin/my-app.exe` on Windows
-or `./build/native/bin/my-app` on Linux and macOS.
+On a new checkout, `pixi run init` uses the directory name by default. It sets the
+Pixi workspace name and updates the matching literal `project(...)` name in CMake.
+The native build uses the `dev` preset. Run the sample from `build/dev/bin/my-app.exe`
+on Windows or `./build/dev/bin/my-app` on Linux and macOS.
 
 ## Development
 
+Edit the `configure`, `build` and `test` tasks in [pixi.toml](pixi.toml) to suit
+your project. Configure prepares vcpkg at the `builtin-baseline` in `vcpkg.json`.
+On Windows the native Pixi environment activates MSVC, including in `pixi shell`.
+Build and test use the named CMake and CTest presets in [CMakePresets.json](CMakePresets.json).
+Set the build directory, targets and test filters there. For example,
+`pixi run build --target example` builds one target and `pixi run test -R my-app`
+runs tests matching the initialized name.
+
 | Command | Purpose |
 | --- | --- |
+| `pixi run configure` | Prepare dependencies and configure the project |
 | `pixi run setup` | Generate the compilation database and install the Git pre-commit hook |
 | `pixi run build` | Build the project |
 | `pixi run test` | Build and run the tests |
@@ -52,13 +61,16 @@ Lint, builds, and tests run on Windows, Ubuntu, and macOS. See the [workflows](.
 | Tests | Register them with `add_test()` or add a test directory with `add_subdirectory(tests)`. |
 | Project name, development tools, or commands | Use `pixi run init` for the name. Edit dependencies and tasks in [pixi.toml](pixi.toml). |
 
-Keep sources in `src/`, headers in `include/`, and tests in `tests/` to include
-them in formatting and template archives. The built-in presets and toolchains
-live in [`.cppkits/`](.cppkits/). Add project-specific presets to
-the root `CMakePresets.json`. Native and WSL builds both run tests registered with CMake.
+For an existing project, keep its CMake targets, vcpkg manifest and Pixi workspace.
+The three basic tasks can use its own `dev` configure, build and test presets.
+With a `pyproject.toml`, place the Pixi settings under `[tool.pixi.*]`. Keep the
+project's own `pixi.lock` and run `pixi lock` if you change tool dependencies.
 
-- Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. When unset, the build installs the pinned version in `.tools/vcpkg`.
+## Optional toolchains
+
+- Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. If that checkout lacks a required port version, unset `VCPKG_ROOT` and rerun configure to use the project-managed `.tools/vcpkg`.
 - On Windows, try `pixi run -e xclang test` for a native xclang build.
+- Use `pixi run test-dll` or `pixi run -e xclang test-dll` to exercise the Windows shared-library presets.
 - Use `pixi run build-linux` on Windows to cross-compile for Linux. `pixi run test-linux` builds on Windows and runs the tests in WSL Ubuntu. The `xclang-linux` Pixi environment sets `LD_LIBRARY_PATH` to the C++ runtime and vcpkg Debug library directories. Set `CPPKITS_WSL_DISTRO` to select another distribution.
 
 Once vcpkg is available, you can run CMake directly. Enter `pixi shell -e xclang`

@@ -1,27 +1,21 @@
-"""Install project tools and configure the host compiler environment."""
+"""Prepare the project's tools for its CMake configure preset."""
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("PIXI_PROJECT_ROOT", ".")).resolve()
 TOOLS = ROOT / ".tools"
-VERSIONS = json.loads((Path(__file__).with_name("versions.json")).read_text())
 ENV = os.environ.copy()
 WINDOWS = sys.platform == "win32"
-PROFILE = ENV.get("CPPKITS_PROFILE", "msvc" if WINDOWS else "native")
-if ENV.get("CPPKITS_LINKAGE") == "dll" and not PROFILE.endswith("-dll"):
-    PROFILE += "-dll"
 
 
-def run(*args, capture=False):
+def run(*args):
     print("+", " ".join(map(str, args)), flush=True)
-    return subprocess.run(
-        list(map(str, args)), cwd=ROOT, env=ENV, check=True,
-        text=True, stdout=subprocess.PIPE if capture else None,
-    ).stdout
+    subprocess.run(list(map(str, args)), cwd=ROOT, env=ENV, check=True)
 
 
 def prepare_vcpkg():
@@ -35,6 +29,9 @@ def prepare_vcpkg():
             raise RuntimeError(f"Invalid VCPKG_ROOT: cannot execute {repo / executable}")
         return repo
 
+    baseline = json.loads((ROOT / "vcpkg.json").read_text(encoding="utf-8")).get("builtin-baseline")
+    if not baseline:
+        raise RuntimeError("Set builtin-baseline in vcpkg.json or point VCPKG_ROOT to a bootstrapped vcpkg checkout.")
     TOOLS.mkdir(exist_ok=True)
     repo = TOOLS / "vcpkg"
     if not (repo / ".git").exists():
@@ -43,97 +40,67 @@ def prepare_vcpkg():
             "https://github.com/microsoft/vcpkg.git")
     head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
                           capture_output=True, text=True).stdout.strip()
-    if head != VERSIONS["vcpkg"]:
-        run("git", "-C", repo, "fetch", "--depth=1", "origin", VERSIONS["vcpkg"])
-        run("git", "-C", repo, "checkout", "--detach", VERSIONS["vcpkg"])
+    if head != baseline:
+        run("git", "-C", repo, "fetch", "--depth=1", "origin", baseline)
+        run("git", "-C", repo, "checkout", "--detach", baseline)
     tool_stamp = TOOLS / "vcpkg-version.txt"
     if (not (repo / executable).exists() or not tool_stamp.exists()
-            or tool_stamp.read_text() != VERSIONS["vcpkg"]):
+            or tool_stamp.read_text() != baseline):
         if WINDOWS:
             run("cmd.exe", "/d", "/c", str(repo / "bootstrap-vcpkg.bat"), "-disableMetrics")
         else:
             run("sh", repo / "bootstrap-vcpkg.sh", "-disableMetrics")
-        tool_stamp.write_text(VERSIONS["vcpkg"])
+        tool_stamp.write_text(baseline)
     return repo.resolve()
 
 
-def compiler_env():
-    if not WINDOWS:
-        if PROFILE.startswith(("msvc", "xclang")):
-            raise RuntimeError(f"Profile {PROFILE} currently requires a Windows host")
-        if not shutil.which(ENV.get("CXX", "c++")):
-            raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
-        return
-    if PROFILE.startswith("xclang"):
-        if not Path(ENV.get("CPPKITS_XCLANG_TOOLCHAIN", "")).is_file():
-            raise RuntimeError("xclang CMake toolchain not found; select an xclang environment")
-        return
-    vswhere = Path(os.environ.get("ProgramFiles(x86)", "")) / "Microsoft Visual Studio/Installer/vswhere.exe"
-    if not vswhere.exists():
-        raise RuntimeError("Install Visual Studio Build Tools with Desktop development with C++")
-    installation = run(vswhere, "-latest", "-products", "*", "-requires",
-                       "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                       "-property", "installationPath", capture=True).strip()
-    if not installation:
-        raise RuntimeError("MSVC x64 toolchain is missing")
-    bat = Path(installation) / "Common7/Tools/VsDevCmd.bat"
-    command = f'""{bat}" -no_logo -arch=x64 -host_arch=x64 >nul && set"'
-    result = subprocess.run("cmd.exe /d /s /c " + command, capture_output=True,
-                            text=True, check=True, env=ENV)
-    for line in result.stdout.splitlines():
-        key, sep, value = line.partition("=")
-        if sep and key:
-            ENV[key] = value
+def check_compiler():
+    if ENV.get("CPPKITS_XCLANG_TOOLCHAIN"):
+        if not Path(ENV["CPPKITS_XCLANG_TOOLCHAIN"]).is_file():
+            raise RuntimeError("The xclang CMake toolchain is missing")
+    elif WINDOWS and not shutil.which("cl"):
+        raise RuntimeError("Install Visual Studio Build Tools with Desktop development with C++ and the Windows SDK")
+    elif not WINDOWS and not shutil.which(ENV.get("CXX", "c++")):
+        raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
 
 
-def configure():
-    vcpkg_root = prepare_vcpkg()
-    compiler_env()
-    ENV["VCPKG_ROOT"] = str(vcpkg_root)
-    runtime_id = None
-    if PROFILE == "xclang-linux":
+def configure(preset="dev", *cmake_args):
+    check_compiler()
+    # Track toolchain changes independently of the preset's choice of binaryDir.
+    identity = {}
+    if (ROOT / "vcpkg.json").is_file():
+        identity["vcpkg"] = ENV["VCPKG_ROOT"] = str(prepare_vcpkg())
+        print(f"Using vcpkg at {ENV['VCPKG_ROOT']}", flush=True)
+    if preset == "xclang-linux":
         from linux_runtime import ensure_runtime
-        runtime_id = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
-    build_dir = ROOT / "build" / PROFILE
-    stamp = build_dir / ".cppkits-runtime-id"
-    refresh = runtime_id and (not stamp.exists() or stamp.read_text() != runtime_id)
-    cache = build_dir / "CMakeCache.txt"
-    if cache.is_file():
-        for line in cache.read_text(encoding="utf-8").splitlines():
-            if line.startswith("Z_VCPKG_ROOT_DIR:INTERNAL="):
-                refresh = refresh or Path(line.partition("=")[2]) != vcpkg_root
-                break
-    run("cmake", *(["--fresh"] if refresh else []), "--preset", PROFILE)
-    if runtime_id:
-        stamp.write_text(runtime_id)
-
-
-def build():
-    configure()
-    run("cmake", "--build", ROOT / "build" / PROFILE)
+        identity["runtime"] = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
+    stamp_dir = TOOLS / "configure"
+    stamp_dir.mkdir(parents=True, exist_ok=True)
+    stamp = stamp_dir / (quote(preset, safe="") + ".json")
+    contents = json.dumps(identity)
+    refresh = stamp.is_file() and stamp.read_text() != contents
+    # A failed configure may leave a partial cache for a different toolchain.
+    stamp.write_text("")
+    run("cmake", *(["--fresh"] if refresh else []), "--preset", preset, *cmake_args)
+    stamp.write_text(contents)
 
 
 def main():
-    action = sys.argv[1] if len(sys.argv) > 1 else "doctor"
-    if action == "doctor":
+    action, *args = sys.argv[1:] or ["doctor"]
+    if action == "configure":
+        configure(*args)
+    elif action == "doctor":
         for tool in ("python", "cmake", "ninja", "git", "pre-commit"):
             print(f"{tool}: {shutil.which(tool)}")
-        print(f"profile: {PROFILE}")
-        compiler_env()
-        return
-    if action in ("setup", "configure"):
-        configure()
-        if action == "setup":
-            if (ROOT / ".git").exists():
-                run("pre-commit", "install")
-            else:
-                print("No Git repository: hooks skipped. Run setup again after git init.")
-    elif action in ("build", "test"):
-        build()
-        if action == "test":
-            run("ctest", "--test-dir", ROOT / "build" / PROFILE, "--output-on-failure")
+        print(f"vcpkg: {ENV.get('VCPKG_ROOT') or TOOLS / 'vcpkg'}")
+        check_compiler()
+    elif action == "hooks":
+        if (ROOT / ".git").exists():
+            run("pre-commit", "install")
+        else:
+            print("Run setup again after git init to install the hooks.")
     else:
-        raise RuntimeError(f"Unknown task: {action}")
+        raise RuntimeError(f"Unknown action: {action}")
 
 
 if __name__ == "__main__":
@@ -142,4 +109,3 @@ if __name__ == "__main__":
     except (RuntimeError, subprocess.CalledProcessError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         sys.exit(1)
-

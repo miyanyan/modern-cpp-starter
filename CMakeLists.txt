@@ -1,6 +1,5 @@
 cmake_minimum_required(VERSION 3.31)
-include(.cppkits/cmake/project.cmake)
-project("${workspace_name}" VERSION 0.1.0 LANGUAGES CXX)
+project(modern-cpp-starter VERSION 0.1.0 LANGUAGES CXX)
 
 find_package(fmt CONFIG REQUIRED)
 add_executable(example src/main.cpp)
