@@ -46,9 +46,6 @@ xclang = "==23.1.5.2"
 [feature.xclang-linux.activation.env]
 CPPKITS_PROFILE = "xclang-linux"
 CPPKITS_LINUX_RUNTIME = "%PIXI_PROJECT_ROOT%/.tools/linux-runtime"
-# WSLENV translates this Windows path list for the Linux dynamic loader.
-LD_LIBRARY_PATH = "%CPPKITS_LINUX_RUNTIME%/lib"
-WSLENV = "LD_LIBRARY_PATH/lp:%WSLENV%"
 
 [environments]
 default = { features = ["native"], solve-group = "default" }

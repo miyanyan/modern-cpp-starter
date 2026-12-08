@@ -38,7 +38,7 @@ An unsuccessful configure keeps the previous selection. To switch back, run
 `pixi run config dev` in the default environment. Run `pixi run doctor` to
 see the selected preset.
 
-Define configure, build and test presets with the same name in
+For native development, define configure, build and test presets with the same name in
 [CMakePresets.json](CMakePresets.json) or your local `CMakeUserPresets.json`.
 Set the build directory, targets and test filters there. For example,
 `pixi run build --target example` builds one target and `pixi run test -R my-app`
@@ -81,9 +81,26 @@ project's own `pixi.lock` and run `pixi lock` if you change tool dependencies.
 - Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. If that checkout lacks a required port version, unset `VCPKG_ROOT` and rerun configure to use the project-managed `.tools/vcpkg`.
 - On Windows, try `pixi run -e xclang test` for a native xclang build.
 - To test Windows DLLs, run `pixi run config msvc-dll` followed by `pixi run test`. For xclang use `pixi run -e xclang config xclang-dll` followed by `pixi run -e xclang test`.
-- Use `pixi run -e xclang-linux test` on Windows to cross-compile for Linux and run tests in WSL Ubuntu. The WSL launcher includes the vcpkg library directory for the chosen build configuration. Set `CPPKITS_WSL_DISTRO` to select another distribution.
 
-Once vcpkg is available, you can run CMake directly. Enter `pixi shell -e xclang`
-or `pixi shell -e xclang-linux`, then run `cmake --preset xclang` or
-`cmake --preset xclang-linux`, respectively. The first Linux configure builds
-the shared C++ runtime. Subsequent builds reuse it.
+### Build on Windows and run on Linux
+
+Run `pixi run -e xclang-linux build` on Windows. The first configure builds the
+shared C++ runtime. Subsequent builds reuse it. The preset produces binaries
+for x86-64 Linux with glibc. Run tests on the target machine.
+Once vcpkg is available, you can also enter `pixi shell -e xclang-linux`
+and run `cmake --preset xclang-linux` and `cmake --build --preset xclang-linux` directly.
+
+To transfer the sample, copy the executable from `build/xclang-linux/bin/` into
+`bin/` on the target. Copy the following libraries into a sibling `lib/` directory,
+preserving their versioned filenames and any symlinks:
+
+- The `libc++.so*`, `libc++abi.so*` and `libunwind.so*` files from `.tools/linux-runtime/lib/`.
+- The program's vcpkg `.so*` dependencies from `build/xclang-linux/vcpkg_installed/x64-linux-xclang-dynamic/debug/lib/`
+  for Debug (the default), or `lib/` under the same triplet for Release.
+
+From the transfer directory on Linux, run the executable or test binary:
+
+```sh
+chmod +x bin/my-app
+LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./bin/my-app
+```
