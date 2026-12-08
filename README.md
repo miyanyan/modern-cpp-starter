@@ -55,7 +55,7 @@ compilation database for formatting and lint.
 | Command | Purpose |
 | --- | --- |
 | `pixi run config [preset]` | Configure the selected preset, or select a new one after a successful configure |
-| `pixi run setup` | Install the Git pre-commit hook |
+| `pixi run pre-commit install` | Install the Git pre-commit hook |
 | `pixi run build` | Build the project |
 | `pixi run test` | Build and run the tests |
 | `pixi run fmt` | Format files in the selected build. Pass a file path to format a standalone header. |

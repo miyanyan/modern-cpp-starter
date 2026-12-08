@@ -13,16 +13,6 @@
       }
     },
     {
-      "name": "cppkits-native",
-      "inherits": "cppkits-base",
-      "condition": {
-        "type": "notEquals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      },
-      "hidden": true
-    },
-    {
       "name": "cppkits-msvc",
       "inherits": "cppkits-base",
       "condition": {
