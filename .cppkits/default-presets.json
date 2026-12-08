@@ -5,13 +5,15 @@
     { "name": "xclang", "inherits": "cppkits-xclang" },
     { "name": "msvc-dll", "inherits": "cppkits-msvc-dll" },
     { "name": "xclang-dll", "inherits": "cppkits-xclang-dll" },
-    { "name": "xclang-linux", "inherits": "cppkits-xclang-linux" }
+    { "name": "xclang-linux", "inherits": "cppkits-xclang-linux" },
+    { "name": "xclang-linux-platform", "inherits": "cppkits-xclang-linux-platform" }
   ],
   "buildPresets": [
     { "name": "msvc-dll", "configurePreset": "msvc-dll" },
     { "name": "xclang", "configurePreset": "xclang" },
     { "name": "xclang-dll", "configurePreset": "xclang-dll" },
-    { "name": "xclang-linux", "configurePreset": "xclang-linux" }
+    { "name": "xclang-linux", "configurePreset": "xclang-linux" },
+    { "name": "xclang-linux-platform", "configurePreset": "xclang-linux-platform" }
   ],
   "testPresets": [
     { "name": "msvc-dll", "inherits": "cppkits-test", "configurePreset": "msvc-dll" },

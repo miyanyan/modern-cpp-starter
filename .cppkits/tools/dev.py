@@ -59,13 +59,12 @@ def prepare_vcpkg():
     return repo
 
 
-def prepare_environment(linux_runtime=False):
+def prepare_environment():
     override = os.environ.get("CPPKITS_XCLANG_TOOLCHAIN")
     prefix = Path(os.environ.get("CONDA_PREFIX", sys.prefix))
     toolchain = Path(override or prefix / "opt/xclang/lib/cmake/xclang/toolchain.cmake")
-    runtime = os.environ.get("CPPKITS_LINUX_RUNTIME")
     if not toolchain.is_file():
-        if linux_runtime or runtime or override:
+        if override:
             raise RuntimeError(f"Missing xclang toolchain: {toolchain}")
         if WINDOWS and not shutil.which("cl"):
             raise RuntimeError("Install Visual Studio Build Tools with Desktop development with C++ and the Windows SDK")
@@ -73,9 +72,6 @@ def prepare_environment(linux_runtime=False):
             raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
     if (ROOT / "vcpkg.json").is_file():
         print(f"Using vcpkg at {prepare_vcpkg()}", flush=True)
-    if linux_runtime or runtime:
-        from linux_runtime import ensure_runtime
-        ensure_runtime(toolchain, Path(runtime or TOOLS / "linux-runtime"))
 
 
 def configure(*cmake_args):
@@ -100,9 +96,9 @@ def main():
         sys.exit("Usage: dev.py {prepare|configure|preset} [args...]")
     action, *args = sys.argv[1:]
     if action == "prepare":
-        if sys.argv[2:] not in ([], ["--linux-runtime"]):
-            sys.exit("Usage: dev.py prepare [--linux-runtime]")
-        prepare_environment(linux_runtime="--linux-runtime" in sys.argv[2:])
+        if args:
+            sys.exit("Usage: dev.py prepare")
+        prepare_environment()
     elif action == "configure":
         configure(*args)
     elif action == "preset":

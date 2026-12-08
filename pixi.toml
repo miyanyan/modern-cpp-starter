@@ -46,9 +46,6 @@ CPPKITS_PROFILE = "xclang"
 [feature.xclang.dependencies]
 xclang = "==23.1.5.2"
 
-[feature.xclang.tasks]
-init-linux = "python .cppkits/tools/dev.py prepare --linux-runtime"
-
 [environments]
 default = { features = ["native"], solve-group = "default" }
 xclang = { features = ["xclang"], solve-group = "default" }

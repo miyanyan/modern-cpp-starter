@@ -71,10 +71,19 @@
       "inherits": "cppkits-xclang",
       "cacheVariables": {
         "CMAKE_BUILD_RPATH_USE_ORIGIN": "ON",
-        "VCPKG_TARGET_TRIPLET": "x64-linux-xclang-dynamic",
+        "VCPKG_TARGET_TRIPLET": "x64-linux-xclang",
         "XCLANG_TARGET": "x86_64-unknown-linux-gnu",
         "CMAKE_CROSSCOMPILING_EMULATOR": "",
         "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/.cppkits/cmake/toolchains/xclang-linux.cmake"
+      },
+      "hidden": true
+    },
+    {
+      "name": "cppkits-xclang-linux-platform",
+      "inherits": "cppkits-xclang-linux",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-xclang-dynamic",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/.cppkits/cmake/toolchains/xclang-linux-platform.cmake"
       },
       "hidden": true
     }

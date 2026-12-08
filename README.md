@@ -82,9 +82,7 @@ name, configure/build/test commands and CMake presets. Include the template's
 vcpkg activation scripts in the relevant Pixi environments if the presets read
 `$env{VCPKG_ROOT}`. With a `pyproject.toml`, use the `[tool.pixi.*]` tables.
 Keep the project's own lock file and run `pixi lock` after changing dependencies.
-With xclang installed in a Pixi environment, the same environment builds both
-targets. For Linux, run `pixi run -e xclang init --linux-runtime` when your
-project's `init` task calls `dev.py prepare`, then select the Linux preset.
+One xclang environment builds both Windows and Linux targets.
 
 ## Optional toolchains
 
@@ -97,24 +95,19 @@ project's `init` task calls `dev.py prepare`, then select the Linux preset.
 On Windows, use the same xclang environment and select the Linux target with CMake:
 
 ```sh
-pixi run -e xclang init-linux
 pixi run -e xclang cmake --preset xclang-linux
 pixi run -e xclang cmake --build --preset xclang-linux
 ```
 
-The preset produces binaries for x86-64 Linux with glibc. Run tests on the target machine.
+This preset uses xclang's bundled Linux sysroot and static libc++, and requests
+static vcpkg libraries. Copy the sample executable from `build/xclang-linux/bin/`
+to an x86-64 glibc Linux machine, make it executable and run it there.
+If this build directory used the starter's previous shared libc++ runtime,
+configure once with `cmake --fresh --preset xclang-linux` to clear its cached flags.
 
-To transfer the sample, copy the executable from `build/xclang-linux/bin/` into
-`bin/` on the target. Copy the following libraries into a sibling `lib/` directory,
-preserving their versioned filenames and any symlinks:
-
-- The `libc++.so*`, `libc++abi.so*` and `libunwind.so*` files from `.tools/linux-runtime/lib/`.
-- The program's vcpkg `.so*` dependencies from `build/xclang-linux/vcpkg_installed/x64-linux-xclang-dynamic/debug/lib/`
-  for Debug (the default), or `lib/` under the same triplet for Release.
-
-From the transfer directory on Linux, run the executable or test binary:
-
-```sh
-chmod +x bin/my-app
-LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./bin/my-app
-```
+For C++ exceptions crossing shared libraries, use `xclang-linux-platform` for
+both configure and build. Set `LINUX_SYSROOT` to the absolute Windows-accessible
+path of your target's development sysroot, including glibc, GCC headers, startup
+objects and libstdc++. This preset builds the project and vcpkg libraries with
+xclang's `XCLANG_STDLIB=platform`. Deploy the project's shared libraries alongside
+the program on a Linux system with compatible libstdc++ and glibc.
