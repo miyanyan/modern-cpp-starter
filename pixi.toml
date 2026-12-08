@@ -42,16 +42,13 @@ platforms = ["win-64"]
 
 [feature.xclang.activation.env]
 CPPKITS_PROFILE = "xclang"
-CPPKITS_XCLANG_TOOLCHAIN = "%CONDA_PREFIX%/opt/xclang/lib/cmake/xclang/toolchain.cmake"
 
 [feature.xclang.dependencies]
 xclang = "==23.1.5.2"
 
-[feature.xclang-linux.activation.env]
-CPPKITS_PROFILE = "xclang-linux"
-CPPKITS_LINUX_RUNTIME = "%PIXI_PROJECT_ROOT%/.tools/linux-runtime"
+[feature.xclang.tasks]
+init-linux = "python .cppkits/tools/dev.py prepare --linux-runtime"
 
 [environments]
 default = { features = ["native"], solve-group = "default" }
 xclang = { features = ["xclang"], solve-group = "default" }
-xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }

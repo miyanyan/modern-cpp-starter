@@ -82,8 +82,9 @@ name, configure/build/test commands and CMake presets. Include the template's
 vcpkg activation scripts in the relevant Pixi environments if the presets read
 `$env{VCPKG_ROOT}`. With a `pyproject.toml`, use the `[tool.pixi.*]` tables.
 Keep the project's own lock file and run `pixi lock` after changing dependencies.
-Initialize each optional toolchain in its own environment, for example
-`pixi run -e xclang-linux init` to prepare the shared Linux C++ runtime.
+With xclang installed in a Pixi environment, the same environment builds both
+targets. For Linux, run `pixi run -e xclang init --linux-runtime` when your
+project's `init` task calls `dev.py prepare`, then select the Linux preset.
 
 ## Optional toolchains
 
@@ -93,11 +94,15 @@ Initialize each optional toolchain in its own environment, for example
 
 ### Build on Windows and run on Linux
 
-On Windows, prepare the shared C++ runtime with `pixi run -e xclang-linux init`,
-then build with `pixi run -e xclang-linux build`. The preset produces binaries
-for x86-64 Linux with glibc. Run tests on the target machine.
-Once vcpkg is available, you can also enter `pixi shell -e xclang-linux`
-and run `cmake --preset xclang-linux` and `cmake --build --preset xclang-linux` directly.
+On Windows, use the same xclang environment and select the Linux target with CMake:
+
+```sh
+pixi run -e xclang init-linux
+pixi run -e xclang cmake --preset xclang-linux
+pixi run -e xclang cmake --build --preset xclang-linux
+```
+
+The preset produces binaries for x86-64 Linux with glibc. Run tests on the target machine.
 
 To transfer the sample, copy the executable from `build/xclang-linux/bin/` into
 `bin/` on the target. Copy the following libraries into a sibling `lib/` directory,

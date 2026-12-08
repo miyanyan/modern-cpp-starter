@@ -6,7 +6,7 @@ include("$ENV{CPPKITS_XCLANG_TOOLCHAIN}")
 # xclang's default static, hidden libc++abi in every DSO splits exception state.
 # All C++ objects and DSOs must instead share these headers and runtime DSOs.
 if(NOT DEFINED ENV{CPPKITS_LINUX_RUNTIME})
-    message(FATAL_ERROR "Activate the xclang-linux Pixi environment to use this preset")
+    message(FATAL_ERROR "Missing CPPKITS_LINUX_RUNTIME from the cppkits vcpkg toolchain")
 endif()
 file(TO_CMAKE_PATH "$ENV{CPPKITS_LINUX_RUNTIME}" _cppkits_runtime)
 string(APPEND CMAKE_CXX_FLAGS_INIT " -nostdinc++ -isystem \"${_cppkits_runtime}/include/c++/v1\"")

@@ -1,17 +1,14 @@
 """Build one shared C++ runtime for all Linux DSOs, using xclang's shipped sources."""
 import hashlib
-import os
 from pathlib import Path
 import subprocess
 import sys
 
 
-def ensure_runtime():
-    toolchain = Path(os.environ['CPPKITS_XCLANG_TOOLCHAIN'])
+def ensure_runtime(toolchain, prefix):
     xclang = toolchain.parents[3]
     version = subprocess.check_output([str(xclang / 'bin/clang++.exe'), '--version'])
     identity = hashlib.sha256(Path(__file__).read_bytes() + version).hexdigest()
-    prefix = Path(os.environ['CPPKITS_LINUX_RUNTIME'])
     stamp = prefix / 'build-id.txt'
     required = ['libc++.so.1.0', 'libc++abi.so.1.0', 'libunwind.so.1.0']
     if (stamp.exists() and stamp.read_text() == identity
