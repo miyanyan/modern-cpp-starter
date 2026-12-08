@@ -14,7 +14,8 @@ pre-commit = ">=4,<5"
 
 # Project tasks. CMake presets define targets, build directories and test selection.
 [tasks]
-init = "python .cppkits/tools/init_project.py"
+init = { cmd = "python .cppkits/tools/init_project.py", depends-on = ["_cppkits-prepare"] }
+_cppkits-prepare = "python .cppkits/tools/dev.py prepare"
 setup = { cmd = "python .cppkits/tools/dev.py hooks", depends-on = ["configure"] }
 config = "python .cppkits/tools/dev.py configure"
 configure = "python .cppkits/tools/dev.py configure"
@@ -29,6 +30,12 @@ doctor = "python .cppkits/tools/dev.py doctor"
 # Initial preset in each environment, until the user runs the config task.
 [activation.env]
 CPPKITS_PROFILE = "dev"
+
+[target.win.activation]
+scripts = [".cppkits/tools/activate-vcpkg.bat"]
+
+[target.unix.activation]
+scripts = [".cppkits/tools/activate-vcpkg.sh"]
 
 [feature.native.target.win-64.activation]
 scripts = [".cppkits/tools/activate-msvc.bat"]

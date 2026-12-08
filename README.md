@@ -15,16 +15,23 @@ and clone it. Install [Pixi](https://pixi.sh) and the tools for your platform.
 | Linux (glibc) | GCC or Clang, development headers, `curl`, `zip`, `unzip`, `tar`, and `pkg-config` |
 | macOS | Xcode Command Line Tools (`xcode-select --install`) |
 
-Set the project name and run its tests from the repository root.
+Prepare the development environment and set the project name, then use CMake directly:
 
 ```sh
 pixi run init my-app
-pixi run --locked test
+pixi run cmake --preset dev
+pixi run cmake --build --preset dev
+pixi run ctest --preset dev
 ```
 
 On a new checkout, `pixi run init` uses the directory name by default. It sets the
 Pixi workspace name and updates the matching literal `project(...)` name in CMake.
-The first native build uses the `dev` preset. Run the sample from `build/dev/bin/my-app.exe`
+`init` checks the compiler and prepares vcpkg at the project's baseline.
+The first CMake configure installs the libraries selected by your preset.
+Each new `pixi run` or `pixi shell` exposes that checkout as `VCPKG_ROOT`,
+honoring an existing override. Run the same CMake commands inside `pixi shell`
+without the `pixi run` prefix. Rerun init when the vcpkg baseline changes.
+The sample uses the `dev` preset. Run it from `build/dev/bin/my-app.exe`
 on Windows or `./build/dev/bin/my-app` on Linux and macOS.
 
 ## Development
@@ -71,10 +78,14 @@ Lint, builds, and tests run on Windows, Ubuntu, and macOS. See the [workflows](.
 | Tests | Register them with `add_test()` or add a test directory with `add_subdirectory(tests)`. |
 | Project name, development tools, or commands | Use `pixi run init` for the name. Edit dependencies and tasks in [pixi.toml](pixi.toml). |
 
-For an existing project, keep its CMake targets, vcpkg manifest and Pixi workspace.
-The three basic tasks can use its own `dev` configure, build and test presets.
-With a `pyproject.toml`, place the Pixi settings under `[tool.pixi.*]`. Keep the
-project's own `pixi.lock` and run `pixi lock` if you change tool dependencies.
+An existing project can use only the environment preparation step. In its Pixi
+tasks, set `init = "python .cppkits/tools/dev.py prepare"`. Keep its project
+name, configure/build/test commands and CMake presets. Include the template's
+vcpkg activation scripts in the relevant Pixi environments if the presets read
+`$env{VCPKG_ROOT}`. With a `pyproject.toml`, use the `[tool.pixi.*]` tables.
+Keep the project's own lock file and run `pixi lock` after changing dependencies.
+Initialize each optional toolchain in its own environment, for example
+`pixi run -e xclang-linux init` to prepare the shared Linux C++ runtime.
 
 ## Optional toolchains
 

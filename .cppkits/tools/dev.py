@@ -28,8 +28,9 @@ def run(*args):
 
 def prepare_vcpkg():
     executable = "vcpkg.exe" if WINDOWS else "vcpkg"
-    if override := ENV.get("VCPKG_ROOT"):
-        repo = (ROOT / Path(override).expanduser()).resolve()
+    managed = TOOLS / "vcpkg"
+    repo = (ROOT / Path(ENV.get("VCPKG_ROOT") or managed).expanduser()).resolve()
+    if repo != managed.resolve():
         for path in (repo / executable, repo / "scripts/buildsystems/vcpkg.cmake"):
             if not path.is_file():
                 raise RuntimeError(f"Invalid VCPKG_ROOT: missing {path}")
@@ -41,7 +42,6 @@ def prepare_vcpkg():
     if not baseline:
         raise RuntimeError("Set builtin-baseline in vcpkg.json or point VCPKG_ROOT to a bootstrapped vcpkg checkout.")
     TOOLS.mkdir(exist_ok=True)
-    repo = TOOLS / "vcpkg"
     if not (repo / ".git").exists():
         run("git", "init", repo)
         run("git", "-C", repo, "remote", "add", "origin",
@@ -72,6 +72,18 @@ def check_compiler():
         raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
 
 
+def prepare_environment():
+    check_compiler()
+    identity = {}
+    if (ROOT / "vcpkg.json").is_file():
+        identity["vcpkg"] = ENV["VCPKG_ROOT"] = str(prepare_vcpkg())
+        print(f"Using vcpkg at {ENV['VCPKG_ROOT']}", flush=True)
+    if ENV.get("CPPKITS_LINUX_RUNTIME"):
+        from linux_runtime import ensure_runtime
+        identity["runtime"] = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
+    return identity
+
+
 def configure(*cmake_args):
     # The optional first argument selects a preset; forward flags such as --fresh.
     explicit = cmake_args and not cmake_args[0].startswith("-")
@@ -81,15 +93,7 @@ def configure(*cmake_args):
         preset = selected_preset()
     if any(arg == "--preset" or arg.startswith("--preset=") for arg in cmake_args):
         raise RuntimeError("Pass the preset as the first argument: pixi run config <preset>")
-    check_compiler()
-    # Track toolchain changes independently of the preset's choice of binaryDir.
-    identity = {}
-    if (ROOT / "vcpkg.json").is_file():
-        identity["vcpkg"] = ENV["VCPKG_ROOT"] = str(prepare_vcpkg())
-        print(f"Using vcpkg at {ENV['VCPKG_ROOT']}", flush=True)
-    if ENV.get("CPPKITS_LINUX_RUNTIME"):
-        from linux_runtime import ensure_runtime
-        identity["runtime"] = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
+    identity = prepare_environment()
     stamp_dir = TOOLS / "configure"
     stamp_dir.mkdir(parents=True, exist_ok=True)
     stamp = stamp_dir / (quote(preset, safe="") + ".json")
@@ -108,7 +112,9 @@ def configure(*cmake_args):
 
 def main():
     action, *args = sys.argv[1:] or ["doctor"]
-    if action == "configure":
+    if action == "prepare":
+        prepare_environment()
+    elif action == "configure":
         configure(*args)
     elif action == "preset":
         print(selected_preset())
