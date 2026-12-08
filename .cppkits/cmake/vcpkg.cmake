@@ -19,7 +19,7 @@ else()
 endif()
 
 if(DEFINED Z_VCPKG_ROOT_DIR AND NOT Z_VCPKG_ROOT_DIR STREQUAL _cppkits_vcpkg_root)
-    message(FATAL_ERROR "VCPKG_ROOT changed. Reconfigure with pixi run configure --fresh.")
+    message(FATAL_ERROR "VCPKG_ROOT changed. Reconfigure with pixi run config --fresh.")
 endif()
 if(DEFINED ENV{CPPKITS_LINUX_RUNTIME})
     set(_runtime_stamp "$ENV{CPPKITS_LINUX_RUNTIME}/build-id.txt")

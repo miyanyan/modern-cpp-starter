@@ -16,7 +16,7 @@ def ensure_runtime():
     required = ['libc++.so.1.0', 'libc++abi.so.1.0', 'libunwind.so.1.0']
     if (stamp.exists() and stamp.read_text() == identity
             and all((prefix / 'lib' / name).exists() for name in required)):
-        return identity
+        return
     build = Path(__file__).resolve().parents[2] / 'build/runtime-linux'
     build.mkdir(parents=True, exist_ok=True)
     args = [
@@ -46,8 +46,3 @@ def ensure_runtime():
             if result.returncode:
                 raise RuntimeError(f'Shared runtime build failed; see {report}')
     stamp.write_text(identity)
-    return identity
-
-
-if __name__ == '__main__':
-    print(ensure_runtime())

@@ -36,7 +36,7 @@ on Windows or `./build/dev/bin/my-app` on Linux and macOS.
 
 ## Development
 
-Edit the `configure`, `build` and `test` tasks in [pixi.toml](pixi.toml) to suit
+Edit the `config`, `build` and `test` tasks in [pixi.toml](pixi.toml) to suit
 your project. Run `init` once on a new checkout before using these tasks.
 On Windows the native Pixi environment activates MSVC, including in `pixi shell`.
 Use `pixi run config <preset>` to configure and select a preset for the current
@@ -54,9 +54,8 @@ compilation database for formatting and lint.
 
 | Command | Purpose |
 | --- | --- |
-| `pixi run config <preset>` | Configure and remember a preset locally |
-| `pixi run configure` | Reconfigure using the selected preset |
-| `pixi run setup` | Generate the compilation database and install the Git pre-commit hook |
+| `pixi run config [preset]` | Configure the selected preset, or select a new one after a successful configure |
+| `pixi run setup` | Install the Git pre-commit hook |
 | `pixi run build` | Build the project |
 | `pixi run test` | Build and run the tests |
 | `pixi run fmt` | Format files in the selected build. Pass a file path to format a standalone header. |
