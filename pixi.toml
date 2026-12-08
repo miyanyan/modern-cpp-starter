@@ -16,7 +16,7 @@ pre-commit = ">=4,<5"
 [tasks]
 init = { cmd = "python .cppkits/tools/init_project.py", depends-on = ["_cppkits-prepare"] }
 _cppkits-prepare = "python .cppkits/tools/dev.py prepare"
-setup = { cmd = "python .cppkits/tools/dev.py hooks", depends-on = ["configure"] }
+setup = { cmd = "pre-commit install", depends-on = ["configure"] }
 config = "python .cppkits/tools/dev.py configure"
 configure = "python .cppkits/tools/dev.py configure"
 build = { cmd = 'cmake --build --preset "$(python .cppkits/tools/dev.py preset)"', depends-on = ["configure"] }
@@ -25,7 +25,6 @@ fmt = "python .cppkits/tools/format.py"
 _cppkits-format-check = "python .cppkits/tools/format.py --check"
 lint = { cmd = 'CPPKITS_PROFILE="$(python .cppkits/tools/dev.py preset)" clice lint --workspace . --configuration active', depends-on = ["configure"] }
 check = { depends-on = ["_cppkits-format-check", "lint"] }
-doctor = "python .cppkits/tools/dev.py doctor"
 
 # Initial preset in each environment, until the user runs the config task.
 [activation.env]

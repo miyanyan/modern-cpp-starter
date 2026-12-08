@@ -39,7 +39,6 @@ def prepare_vcpkg():
     baseline = json.loads((ROOT / "vcpkg.json").read_text(encoding="utf-8")).get("builtin-baseline")
     if not baseline:
         raise RuntimeError("Set builtin-baseline in vcpkg.json or point VCPKG_ROOT to a bootstrapped vcpkg checkout.")
-    TOOLS.mkdir(exist_ok=True)
     if not (repo / ".git").exists():
         run("git", "init", repo)
         run("git", "-C", repo, "remote", "add", "origin",
@@ -57,7 +56,7 @@ def prepare_vcpkg():
         else:
             run("sh", repo / "bootstrap-vcpkg.sh", "-disableMetrics")
         tool_stamp.write_text(baseline)
-    return repo.resolve()
+    return repo
 
 
 def check_compiler():
@@ -97,24 +96,15 @@ def configure(*cmake_args):
 
 
 def main():
-    action, *args = sys.argv[1:] or ["doctor"]
+    if len(sys.argv) < 2:
+        sys.exit("Usage: dev.py {prepare|configure|preset} [args...]")
+    action, *args = sys.argv[1:]
     if action == "prepare":
         prepare_environment()
     elif action == "configure":
         configure(*args)
     elif action == "preset":
         print(selected_preset())
-    elif action == "doctor":
-        for tool in ("python", "cmake", "ninja", "git", "pre-commit"):
-            print(f"{tool}: {shutil.which(tool)}")
-        print(f"vcpkg: {os.environ.get('VCPKG_ROOT') or TOOLS / 'vcpkg'}")
-        print(f"preset: {selected_preset()}")
-        check_compiler()
-    elif action == "hooks":
-        if (ROOT / ".git").exists():
-            run("pre-commit", "install")
-        else:
-            print("Run setup again after git init to install the hooks.")
     else:
         raise RuntimeError(f"Unknown action: {action}")
 

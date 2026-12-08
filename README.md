@@ -42,8 +42,7 @@ On Windows the native Pixi environment activates MSVC, including in `pixi shell`
 Use `pixi run config <preset>` to configure and select a preset for the current
 Pixi environment. Later `build`, `test` and `lint` tasks use that selection.
 An unsuccessful configure keeps the previous selection. To switch back, run
-`pixi run config dev` in the default environment. Run `pixi run doctor` to
-see the selected preset.
+`pixi run config dev` in the default environment.
 
 For native development, define configure, build and test presets with the same name in
 [CMakePresets.json](CMakePresets.json) or your local `CMakeUserPresets.json`.
