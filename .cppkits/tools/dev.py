@@ -1,4 +1,4 @@
-"""Prepare the project's tools for its CMake configure preset."""
+"""Prepare the development environment and remember the user's CMake preset."""
 import json
 import os
 from pathlib import Path
@@ -6,30 +6,28 @@ import shutil
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
-from urllib.parse import quote
 
 ROOT = Path(os.environ.get("PIXI_PROJECT_ROOT", ".")).resolve()
 TOOLS = ROOT / ".tools"
-ENV = os.environ.copy()
 WINDOWS = sys.platform == "win32"
-SELECTION = TOOLS / "environments" / ENV.get("PIXI_ENVIRONMENT_NAME", "default") / "preset"
+SELECTION = TOOLS / "environments" / os.environ.get("PIXI_ENVIRONMENT_NAME", "default") / "preset"
 
 
 def selected_preset():
     if SELECTION.is_file():
         return SELECTION.read_text(encoding="utf-8")
-    return ENV.get("CPPKITS_PROFILE", "dev")
+    return os.environ.get("CPPKITS_PROFILE", "dev")
 
 
 def run(*args):
     print("+", " ".join(map(str, args)), flush=True)
-    subprocess.run(list(map(str, args)), cwd=ROOT, env=ENV, check=True)
+    subprocess.run(list(map(str, args)), cwd=ROOT, check=True)
 
 
 def prepare_vcpkg():
     executable = "vcpkg.exe" if WINDOWS else "vcpkg"
     managed = TOOLS / "vcpkg"
-    repo = (ROOT / Path(ENV.get("VCPKG_ROOT") or managed).expanduser()).resolve()
+    repo = (ROOT / Path(os.environ.get("VCPKG_ROOT") or managed).expanduser()).resolve()
     if repo != managed.resolve():
         for path in (repo / executable, repo / "scripts/buildsystems/vcpkg.cmake"):
             if not path.is_file():
@@ -63,25 +61,22 @@ def prepare_vcpkg():
 
 
 def check_compiler():
-    if ENV.get("CPPKITS_XCLANG_TOOLCHAIN"):
-        if not Path(ENV["CPPKITS_XCLANG_TOOLCHAIN"]).is_file():
+    if toolchain := os.environ.get("CPPKITS_XCLANG_TOOLCHAIN"):
+        if not Path(toolchain).is_file():
             raise RuntimeError("The xclang CMake toolchain is missing")
     elif WINDOWS and not shutil.which("cl"):
         raise RuntimeError("Install Visual Studio Build Tools with Desktop development with C++ and the Windows SDK")
-    elif not WINDOWS and not shutil.which(ENV.get("CXX", "c++")):
+    elif not WINDOWS and not shutil.which(os.environ.get("CXX", "c++")):
         raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
 
 
 def prepare_environment():
     check_compiler()
-    identity = {}
     if (ROOT / "vcpkg.json").is_file():
-        identity["vcpkg"] = ENV["VCPKG_ROOT"] = str(prepare_vcpkg())
-        print(f"Using vcpkg at {ENV['VCPKG_ROOT']}", flush=True)
-    if ENV.get("CPPKITS_LINUX_RUNTIME"):
+        print(f"Using vcpkg at {prepare_vcpkg()}", flush=True)
+    if os.environ.get("CPPKITS_LINUX_RUNTIME"):
         from linux_runtime import ensure_runtime
-        identity["runtime"] = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
-    return identity
+        ensure_runtime()
 
 
 def configure(*cmake_args):
@@ -93,16 +88,7 @@ def configure(*cmake_args):
         preset = selected_preset()
     if any(arg == "--preset" or arg.startswith("--preset=") for arg in cmake_args):
         raise RuntimeError("Pass the preset as the first argument: pixi run config <preset>")
-    identity = prepare_environment()
-    stamp_dir = TOOLS / "configure"
-    stamp_dir.mkdir(parents=True, exist_ok=True)
-    stamp = stamp_dir / (quote(preset, safe="") + ".json")
-    contents = json.dumps(identity)
-    refresh = stamp.is_file() and stamp.read_text() != contents
-    # A failed configure may leave a partial cache for a different toolchain.
-    stamp.write_text("")
-    run("cmake", *(["--fresh"] if refresh else []), "--preset", preset, *cmake_args)
-    stamp.write_text(contents)
+    run("cmake", "--preset", preset, *cmake_args)
     if explicit:
         SELECTION.parent.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=SELECTION.parent, delete=False) as tmp:
@@ -121,7 +107,7 @@ def main():
     elif action == "doctor":
         for tool in ("python", "cmake", "ninja", "git", "pre-commit"):
             print(f"{tool}: {shutil.which(tool)}")
-        print(f"vcpkg: {ENV.get('VCPKG_ROOT') or TOOLS / 'vcpkg'}")
+        print(f"vcpkg: {os.environ.get('VCPKG_ROOT') or TOOLS / 'vcpkg'}")
         print(f"preset: {selected_preset()}")
         check_compiler()
     elif action == "hooks":

@@ -19,4 +19,5 @@ jobs:
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           run-install: false
+      - run: pixi run --locked _cppkits-prepare
       - run: pixi run --locked test

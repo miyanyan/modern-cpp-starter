@@ -37,7 +37,7 @@ on Windows or `./build/dev/bin/my-app` on Linux and macOS.
 ## Development
 
 Edit the `configure`, `build` and `test` tasks in [pixi.toml](pixi.toml) to suit
-your project. Configure prepares vcpkg at the `builtin-baseline` in `vcpkg.json`.
+your project. Run `init` once on a new checkout before using these tasks.
 On Windows the native Pixi environment activates MSVC, including in `pixi shell`.
 Use `pixi run config <preset>` to configure and select a preset for the current
 Pixi environment. Later `build`, `test` and `lint` tasks use that selection.
@@ -55,7 +55,7 @@ compilation database for lint.
 
 | Command | Purpose |
 | --- | --- |
-| `pixi run config <preset>` | Prepare dependencies, configure and remember a preset locally |
+| `pixi run config <preset>` | Configure and remember a preset locally |
 | `pixi run configure` | Reconfigure using the selected preset |
 | `pixi run setup` | Generate the compilation database and install the Git pre-commit hook |
 | `pixi run build` | Build the project |
@@ -89,14 +89,14 @@ Initialize each optional toolchain in its own environment, for example
 
 ## Optional toolchains
 
-- Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. If that checkout lacks a required port version, unset `VCPKG_ROOT` and rerun configure to use the project-managed `.tools/vcpkg`.
+- Set `VCPKG_ROOT` to use an existing vcpkg installation whose ports support the project's `builtin-baseline`. To switch to the managed checkout, unset the override and rerun `init`. Use `pixi run config <preset> --fresh` when switching toolchains in an existing build directory.
 - On Windows, try `pixi run -e xclang test` for a native xclang build.
 - To test Windows DLLs, run `pixi run config msvc-dll` followed by `pixi run test`. For xclang use `pixi run -e xclang config xclang-dll` followed by `pixi run -e xclang test`.
 
 ### Build on Windows and run on Linux
 
-Run `pixi run -e xclang-linux build` on Windows. The first configure builds the
-shared C++ runtime. Subsequent builds reuse it. The preset produces binaries
+On Windows, prepare the shared C++ runtime with `pixi run -e xclang-linux init`,
+then build with `pixi run -e xclang-linux build`. The preset produces binaries
 for x86-64 Linux with glibc. Run tests on the target machine.
 Once vcpkg is available, you can also enter `pixi shell -e xclang-linux`
 and run `cmake --preset xclang-linux` and `cmake --build --preset xclang-linux` directly.
