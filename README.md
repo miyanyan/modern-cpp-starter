@@ -40,7 +40,7 @@ Edit the `configure`, `build` and `test` tasks in [pixi.toml](pixi.toml) to suit
 your project. Run `init` once on a new checkout before using these tasks.
 On Windows the native Pixi environment activates MSVC, including in `pixi shell`.
 Use `pixi run config <preset>` to configure and select a preset for the current
-Pixi environment. Later `build`, `test` and `lint` tasks use that selection.
+Pixi environment. Later `build`, `test`, `fmt` and `lint` tasks use that selection.
 An unsuccessful configure keeps the previous selection. To switch back, run
 `pixi run config dev` in the default environment.
 
@@ -50,7 +50,7 @@ Set the build directory, targets and test filters there. For example,
 `pixi run build --target example` builds one target and `pixi run test -R my-app`
 runs tests matching the initialized name. If your preset uses a build directory
 outside `build/<preset>`, point the active configuration in `clice.toml` at its
-compilation database for lint.
+compilation database for formatting and lint.
 
 | Command | Purpose |
 | --- | --- |
@@ -59,7 +59,7 @@ compilation database for lint.
 | `pixi run setup` | Generate the compilation database and install the Git pre-commit hook |
 | `pixi run build` | Build the project |
 | `pixi run test` | Build and run the tests |
-| `pixi run fmt` | Format C++ sources and headers |
+| `pixi run fmt` | Format files in the selected build. Pass a file path to format a standalone header. |
 | `pixi run fmt --check` | Check formatting |
 | `pixi run lint` | Generate the compilation database and run clang-tidy checks with clice |
 | `pixi run check` | Check formatting and run static analysis |
