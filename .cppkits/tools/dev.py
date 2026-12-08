@@ -5,12 +5,20 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 from urllib.parse import quote
 
 ROOT = Path(os.environ.get("PIXI_PROJECT_ROOT", ".")).resolve()
 TOOLS = ROOT / ".tools"
 ENV = os.environ.copy()
 WINDOWS = sys.platform == "win32"
+SELECTION = TOOLS / "environments" / ENV.get("PIXI_ENVIRONMENT_NAME", "default") / "preset"
+
+
+def selected_preset():
+    if SELECTION.is_file():
+        return SELECTION.read_text(encoding="utf-8")
+    return ENV.get("CPPKITS_PROFILE", "dev")
 
 
 def run(*args):
@@ -64,14 +72,22 @@ def check_compiler():
         raise RuntimeError("Install a C++ compiler (GCC/Clang on Linux, Xcode Command Line Tools on macOS)")
 
 
-def configure(preset="dev", *cmake_args):
+def configure(*cmake_args):
+    # The optional first argument selects a preset; forward flags such as --fresh.
+    explicit = cmake_args and not cmake_args[0].startswith("-")
+    if explicit:
+        preset, *cmake_args = cmake_args
+    else:
+        preset = selected_preset()
+    if any(arg == "--preset" or arg.startswith("--preset=") for arg in cmake_args):
+        raise RuntimeError("Pass the preset as the first argument: pixi run config <preset>")
     check_compiler()
     # Track toolchain changes independently of the preset's choice of binaryDir.
     identity = {}
     if (ROOT / "vcpkg.json").is_file():
         identity["vcpkg"] = ENV["VCPKG_ROOT"] = str(prepare_vcpkg())
         print(f"Using vcpkg at {ENV['VCPKG_ROOT']}", flush=True)
-    if preset == "xclang-linux":
+    if ENV.get("CPPKITS_LINUX_RUNTIME"):
         from linux_runtime import ensure_runtime
         identity["runtime"] = ENV["CPPKITS_LINUX_RUNTIME_ID"] = ensure_runtime()
     stamp_dir = TOOLS / "configure"
@@ -83,16 +99,24 @@ def configure(preset="dev", *cmake_args):
     stamp.write_text("")
     run("cmake", *(["--fresh"] if refresh else []), "--preset", preset, *cmake_args)
     stamp.write_text(contents)
+    if explicit:
+        SELECTION.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=SELECTION.parent, delete=False) as tmp:
+            tmp.write(preset)
+        os.replace(tmp.name, SELECTION)
 
 
 def main():
     action, *args = sys.argv[1:] or ["doctor"]
     if action == "configure":
         configure(*args)
+    elif action == "preset":
+        print(selected_preset())
     elif action == "doctor":
         for tool in ("python", "cmake", "ninja", "git", "pre-commit"):
             print(f"{tool}: {shutil.which(tool)}")
         print(f"vcpkg: {ENV.get('VCPKG_ROOT') or TOOLS / 'vcpkg'}")
+        print(f"preset: {selected_preset()}")
         check_compiler()
     elif action == "hooks":
         if (ROOT / ".git").exists():

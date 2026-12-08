@@ -22,3 +22,9 @@ if(DEFINED Z_VCPKG_ROOT_DIR AND NOT Z_VCPKG_ROOT_DIR STREQUAL _cppkits_vcpkg_roo
     message(FATAL_ERROR "VCPKG_ROOT changed. Reconfigure with pixi run configure --fresh.")
 endif()
 include("${_cppkits_vcpkg_root}/scripts/buildsystems/vcpkg.cmake")
+
+# Give WSL the libraries from this build, including custom or Release presets.
+if(CMAKE_CROSSCOMPILING_EMULATOR STREQUAL "python;${CMAKE_SOURCE_DIR}/.cppkits/tools/run_in_wsl.py")
+    list(APPEND CMAKE_CROSSCOMPILING_EMULATOR --library-dir
+        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>lib")
+endif()

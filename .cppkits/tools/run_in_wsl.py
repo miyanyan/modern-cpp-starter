@@ -7,6 +7,9 @@ import sys
 
 def main(*args):
     wsl = ["wsl.exe", "-d", os.environ.get("CPPKITS_WSL_DISTRO", "Ubuntu"), "--exec"]
+    if args[:1] == ("--library-dir",):
+        _, libdir, *args = args
+        os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, (os.environ.get("LD_LIBRARY_PATH"), libdir)))
     command = []
     for arg in args:
         path = Path(arg)

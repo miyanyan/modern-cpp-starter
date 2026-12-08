@@ -16,31 +16,28 @@ pre-commit = ">=4,<5"
 [tasks]
 init = "python .cppkits/tools/init_project.py"
 setup = { cmd = "python .cppkits/tools/dev.py hooks", depends-on = ["configure"] }
-configure = "python .cppkits/tools/dev.py configure $CPPKITS_PROFILE"
-build = { cmd = "cmake --build --preset $CPPKITS_PROFILE", depends-on = ["configure"] }
-test = { cmd = "ctest --preset $CPPKITS_PROFILE", depends-on = ["build"] }
+config = "python .cppkits/tools/dev.py configure"
+configure = "python .cppkits/tools/dev.py configure"
+build = { cmd = 'cmake --build --preset "$(python .cppkits/tools/dev.py preset)"', depends-on = ["configure"] }
+test = { cmd = 'ctest --preset "$(python .cppkits/tools/dev.py preset)"', depends-on = ["build"] }
 fmt = "python .cppkits/tools/format.py"
 _cppkits-format-check = "python .cppkits/tools/format.py --check"
-lint = { cmd = "clice lint --workspace . --configuration $CPPKITS_PROFILE", depends-on = ["configure"] }
+lint = { cmd = 'CPPKITS_PROFILE="$(python .cppkits/tools/dev.py preset)" clice lint --workspace . --configuration active', depends-on = ["configure"] }
 check = { depends-on = ["_cppkits-format-check", "lint"] }
 doctor = "python .cppkits/tools/dev.py doctor"
 
-# Compiler profiles used by the built-in CMake presets.
+# Initial preset in each environment, until the user runs the config task.
 [activation.env]
 CPPKITS_PROFILE = "dev"
 
 [feature.native.target.win-64.activation]
 scripts = [".cppkits/tools/activate-msvc.bat"]
 
-[target.win-64.activation.env]
-CPPKITS_DLL_PROFILE = "msvc-dll"
-
 [feature.xclang]
 platforms = ["win-64"]
 
 [feature.xclang.activation.env]
 CPPKITS_PROFILE = "xclang"
-CPPKITS_DLL_PROFILE = "xclang-dll"
 CPPKITS_XCLANG_TOOLCHAIN = "%CONDA_PREFIX%/opt/xclang/lib/cmake/xclang/toolchain.cmake"
 
 [feature.xclang.dependencies]
@@ -50,15 +47,10 @@ xclang = "==23.1.5.2"
 CPPKITS_PROFILE = "xclang-linux"
 CPPKITS_LINUX_RUNTIME = "%PIXI_PROJECT_ROOT%/.tools/linux-runtime"
 # WSLENV translates this Windows path list for the Linux dynamic loader.
-LD_LIBRARY_PATH = "%CPPKITS_LINUX_RUNTIME%/lib;%PIXI_PROJECT_ROOT%/build/xclang-linux/vcpkg_installed/x64-linux-xclang-dynamic/debug/lib"
+LD_LIBRARY_PATH = "%CPPKITS_LINUX_RUNTIME%/lib"
 WSLENV = "LD_LIBRARY_PATH/lp:%WSLENV%"
 
 [environments]
 default = { features = ["native"], solve-group = "default" }
 xclang = { features = ["xclang"], solve-group = "default" }
 xclang-linux = { features = ["xclang-linux", "xclang"], solve-group = "default" }
-
-[target.win-64.tasks]
-test-dll = "python .cppkits/tools/dev.py configure $CPPKITS_DLL_PROFILE && cmake --build --preset $CPPKITS_DLL_PROFILE && ctest --preset $CPPKITS_DLL_PROFILE"
-build-linux = "pixi run -e xclang-linux build"
-test-linux = "pixi run -e xclang-linux test"
